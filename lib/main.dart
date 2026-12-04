@@ -36,8 +36,9 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   // کلیدهای API رایگان خود را اینجا قرار دهید
-  final String tmdbApiKey = '73b6e792b12c9e8d83a7305843821eb9`;
-  final String geminiApiKey = 'AQ.Ab8RN6JMmv_6F7ue5hAVIks7c9irWB3MXCA0TJBsCXxQSbf3EQ`;
+  
+    final String tmdbApiKey = "73b6e792b12c9e8d83a7305843821eb9";
+    final String geminiApiKey = "AQ.Ab8RN6JMmv_6F7ue5hAVlks7c9irWB3MXCA0TJBsCXxQ5bf3EQ";
 
   List movies = [];
   bool isLoading = true;
