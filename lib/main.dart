@@ -296,7 +296,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
           SnackBar(
             content: Text(
               state == 1
-                  ? 'در حال پخش ($ _activeTtsLang ): $textToSpeak'
+                  ? 'در حال پخش ($_activeTtsLang): $textToSpeak'
                   : 'صدای فارسی در گوشی فعال نیست؛ بسته صوتی TTS فارسی را بررسی کنید.',
             ),
           ),
