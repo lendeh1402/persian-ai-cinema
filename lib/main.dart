@@ -45,11 +45,11 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
   final FlutterTts _tts = FlutterTts();
   final TextEditingController _searchController = TextEditingController();
 
-  List> _movies = [];
+  List _movies = [];
   bool _isLoading = true;
   String _selectedCategory = 'همه';
 
-  final List> _fallbackMovies = [
+  final List _fallbackMovies = [
     {
       'title': 'Inception',
       'overview': 'دزدی ماهر که با نفوذ به لایه‌های عمیق رویا اسرار را می‌رباید، ماموریتی غیرممکن برای کاشت یک ایده قبول می‌کند.',
@@ -96,20 +96,21 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
 
       if (res.statusCode == 200) {
         final decoded = json.decode(res.body);
-        final List rawList = (decoded['results'] as List?) ?? [];
-        final List> parsed = [];
-        for (final item in rawList) {
-          if (item is Map) {
-            final m = Map<String, dynamic>.from(item);
-            final ov = m['overview'];
-            parsed.add({
-              'title': m['title'] ?? m['name'] ?? 'بدون عنوان',
-              'overview': (ov is String && ov.isNotEmpty)
-                  ? ov
-                  : 'خلاصه داستان این اثر برای دوبله فارسی آماده است.',
-              'poster_path': m['poster_path'],
-              'category': m['media_type'] == 'tv' ? 'سریال' : 'فیلم',
-            });
+        final rawList = decoded['results'];
+        final parsed = [];
+        if (rawList is List) {
+          for (final item in rawList) {
+            if (item is Map) {
+              final ov = item['overview'];
+              parsed.add({
+                'title': item['title'] ?? item['name'] ?? 'بدون عنوان',
+                'overview': (ov is String && ov.isNotEmpty)
+                    ? ov
+                    : 'خلاصه داستان این اثر برای دوبله فارسی آماده است.',
+                'poster_path': item['poster_path'],
+                'category': item['media_type'] == 'tv' ? 'سریال' : 'فیلم',
+              });
+            }
           }
         }
 
