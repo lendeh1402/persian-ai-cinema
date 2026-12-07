@@ -56,32 +56,48 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       'overview': 'الیور کوئین پس از پنج سال بقا در جزیره‌ای دورافتاده، به استار سیتی بازمی‌گردد تا با کمان و مهارت‌های رزمی عدالت را اجرا کند.',
       'poster_path': null,
       'category': 'سریال',
-      'dub_script': 'دوبله فارسی: پس از پنج سال زنده ماندن در جزیره، من یک هدف دارم؛ نجات شهرم از فساد و تاریکی.',
-      'video_url': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+      'dub_script': 'پس از پنج سال زنده ماندن در جزیره، من یک هدف دارم؛ نجات شهرم از فساد و تاریکی.',
+      'video_url': '',
     },
     {
       'title': 'Inception',
       'overview': 'دزدی ماهر که با نفوذ به لایه‌های عمیق رویا اسرار را می‌رباید، ماموریتی غیرممکن برای کاشت یک ایده قبول می‌کند.',
       'poster_path': null,
       'category': 'فیلم',
-      'dub_script': 'دوبله فارسی: یک ایده مثل ویروس است؛ مقاوم، مسری و بسیار دشوار برای ریشه‌کن شدن در ذهن.',
-      'video_url': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+      'dub_script': 'یک ایده مثل ویروس است؛ مقاوم، مسری و بسیار دشوار برای ریشه‌کن شدن در ذهن.',
+      'video_url': '',
     },
     {
       'title': 'Breaking Bad',
       'overview': 'معلم شیمی پس از تشخیص بیماری، برای تامین آینده خانواده‌اش وارد دنیای پرخطر تولید مواد می‌شود.',
       'poster_path': null,
       'category': 'سریال',
-      'dub_script': 'دوبله فارسی: من در خطر نیستم اسکایلر؛ من کسی هستم که در را می‌زند.',
-      'video_url': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+      'dub_script': 'من در خطر نیستم اسکایلر؛ من کسی هستم که در را می‌زند.',
+      'video_url': '',
     },
     {
       'title': 'Squid Game',
       'overview': 'صدها فرد بدهکار برای برنده شدن جایزه بزرگ وارد بازی‌های مرگبار و نوستالژیک کودکان می‌شوند.',
       'poster_path': null,
       'category': 'سریال',
-      'dub_script': 'دوبله فارسی: بازی اول شروع شد؛ فقط کافی است در لحظه مناسب حرکت نکنید.',
-      'video_url': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4',
+      'dub_script': 'بازی اول شروع شد؛ فقط کافی است در لحظه مناسب حرکت نکنید.',
+      'video_url': '',
+    },
+    {
+      'title': 'Interstellar',
+      'overview': 'گروهی از فضانوردان برای یافتن سیاره‌ای قابل سکونت و نجات بشر وارد کرم‌چاله‌ای فضایی می‌شوند.',
+      'poster_path': null,
+      'category': 'فیلم',
+      'dub_script': 'عشق تنها چیزی است که می‌تواند زمان و فضا را درنوردد.',
+      'video_url': '',
+    },
+    {
+      'title': 'Daredevil',
+      'overview': 'وکیل نابینای روزها و مبارز نقاب‌دار شب‌ها، در محله هلز کیچن با جرم و فساد می‌جنگد.',
+      'poster_path': null,
+      'category': 'سریال',
+      'dub_script': 'من قاضی نیستم، اما در این شهر کسی نباید از قانون فرار کند.',
+      'video_url': '',
     },
   ];
 
@@ -93,9 +109,11 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
   }
 
   Future<void> _setupTts() async {
-    await _tts.setLanguage('fa-IR');
-    await _tts.setSpeechRate(0.52);
-    await _tts.setPitch(1.0);
+    try {
+      await _tts.setLanguage('fa-IR');
+      await _tts.setSpeechRate(0.5);
+      await _tts.setPitch(1.0);
+    } catch (_) {}
   }
 
   Future<void> _loadMovies() async {
@@ -118,9 +136,6 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
             if (item is Map) {
               final ov = item['overview'];
               final title = item['title'] ?? item['name'] ?? 'بدون عنوان';
-              final dubText = (ov is String && ov.isNotEmpty)
-                  ? 'دوبله فارسی: $ov'
-                  : 'دوبله فارسی آماده پخش برای $title';
               parsed.add({
                 'title': title,
                 'overview': (ov is String && ov.isNotEmpty)
@@ -128,8 +143,10 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                     : 'خلاصه داستان این اثر برای دوبله فارسی آماده است.',
                 'poster_path': item['poster_path'],
                 'category': item['media_type'] == 'tv' ? 'سریال' : 'فیلم',
-                'dub_script': dubText,
-                'video_url': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+                'dub_script': (ov is String && ov.isNotEmpty)
+                    ? ov
+                    : 'دوبله فارسی آماده پخش برای $title',
+                'video_url': '',
               });
             }
           }
@@ -152,26 +169,27 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
   String _offlineAiSuggestion(String query) {
     final q = query.toLowerCase();
     if (q.contains('arrow') || q.contains('اکشن') || q.contains('ابرقهرمان')) {
-      return 'پیشنهادهای مشابه Arrow (حالت آفلاین/جایگزین):\n'
-          '1. Daredevil — اکشن خیابانی و تاریک با صحنه‌های مبارزه نزدیک.\n'
-          '2. The Punisher — درام اکشن پرکشش با محوریت انتقام و عدالت.\n'
-          '3. The Flash — علمی‌تخیلی و اکشن سریع با موضوع سفر در زمان.';
+      return 'پیشنهادهای مشابه Arrow:\n'
+          '1. Daredevil — اکشن خیابانی و تاریک با مبارزات نزدیک.\n'
+          '2. Interstellar — ماجراجویی پرهیجان و پرکشش.\n'
+          '3. Breaking Bad — درام پرتنش و نفس‌گیر.';
     }
     if (q.contains('سریال') || q.contains('درام')) {
-      return 'پیشنهاد سریال (حالت آفلاین/جایگزین):\n'
-          '1. Breaking Bad — تحول شخصیت و تنش روانی بالا.\n'
-          '2. Better Call Saul — پیش‌درآمد خوش‌ساخت با دیالوگ‌های قوی.\n'
-          '3. Dark — معمایی و علمی‌تخیلی با روایت دقیق.';
+      return 'پیشنهاد سریال:\n'
+          '1. Breaking Bad — تحول شخصیت و تنش بالا.\n'
+          '2. Arrow — اکشن و ماجراجویی.\n'
+          '3. Squid Game — بقا و هیجان.';
     }
-    return 'پیشنهاد فیلم و سریال (حالت آفلاین/جایگزین):\n'
-        '1. Inception — علمی‌تخیلی و ذهنی.\n'
-        '2. Interstellar — ماجراجویی فضایی و احساسی.\n'
+    return 'پیشنهاد فیلم و سریال:\n'
+        '1. Inception — علمی‌تخیلی و معمایی.\n'
+        '2. Interstellar — ماجراجویی فضایی.\n'
         '3. Arrow — اکشن و سریال ماجراجویانه.';
   }
 
   Future<void> _speakDubbedScript(Map item) async {
-    await _tts.stop();
     final rawScript = (item['dub_script'] ?? item['overview'] ?? item['title'] ?? '').toString();
+    String textToSpeak = rawScript;
+
     try {
       final model = GenerativeModel(
         model: 'gemini-2.0-flash',
@@ -181,12 +199,29 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         Content.text(
           'متن زیر را به فارسی روان و مناسب دوبله فیلم/سریال بازنویسی کن و فقط متن فارسی بده:\n$rawScript',
         ),
-      ]).timeout(const Duration(seconds: 7));
+      ]).timeout(const Duration(seconds: 6));
 
       final txt = response.text?.trim();
-      await _tts.speak((txt != null && txt.isNotEmpty) ? txt : rawScript);
+      if (txt != null && txt.isNotEmpty) {
+        textToSpeak = txt;
+      }
+    } catch (_) {}
+
+    try {
+      await _tts.stop();
+      await _tts.setLanguage('fa-IR');
+      await _tts.speak(textToSpeak);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('در حال پخش دوبله صوتی فارسی...')),
+        );
+      }
     } catch (_) {
-      await _tts.speak(rawScript);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('موتور صوتی TTS فارسی در گوشی فعال نیست')),
+        );
+      }
     }
   }
 
@@ -218,7 +253,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                   Content.text(
                     'کاربر به دنبال فیلم یا سریال با این درخواست است: "$q". سه گزینه مناسب با توضیح کوتاه و جذاب به فارسی پیشنهاد بده.',
                   ),
-                ]).timeout(const Duration(seconds: 8));
+                ]).timeout(const Duration(seconds: 7));
                 setModalState(() {
                   resultText = res.text ?? _offlineAiSuggestion(q);
                   loading = false;
@@ -279,7 +314,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
   Future<void> _openPlayerSheet(Map movie) async {
     final title = (movie['title'] ?? 'پخش ویدیو').toString();
     final dubScript = (movie['dub_script'] ?? movie['overview'] ?? '').toString();
-    final videoUrl = (movie['video_url'] ?? '').toString();
+    final videoUrl = (movie['video_url'] ?? '').toString().trim();
 
     VideoPlayerController? controller;
     if (videoUrl.isNotEmpty) {
@@ -313,7 +348,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                   ),
                   const SizedBox(height: 12),
                   Container(
-                    height: 200,
+                    height: 190,
                     color: Colors.black,
                     child: isInit
                         ? AspectRatio(
@@ -322,7 +357,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                           )
                         : const Center(
                             child: Text(
-                              'پیش‌نمایش ویدیو در این شبکه در دسترس نیست؛ می‌توانید دوبله صوتی را پخش کنید.',
+                              'لینک ویدیوی مستقیم برای این اثر هنوز تنظیم نشده است؛ از دوبله صوتی استفاده کنید.',
                               textAlign: TextAlign.center,
                             ),
                           ),
@@ -334,7 +369,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                       color: const Color(0xFF20202B),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Text(dubScript),
+                    child: Text('دوبله فارسی: $dubScript'),
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -369,28 +404,37 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       },
     );
 
-    await _tts.stop();
+    try {
+      await _tts.stop();
+    } catch (_) {}
     await controller?.dispose();
   }
 
-  Future<void> _downloadSampleClip(String fileName) async {
-    try {
-      final dir = await getExternalStorageDirectory();
-      if (dir == null) return;
-      final path = '${dir.path}/$fileName.mp4';
-      await Dio().download(
-        'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-        path,
-      );
+  Future<void> _downloadSampleClip(Map movie) async {
+    final title = (movie['title'] ?? 'media').toString().replaceAll(' ', '_');
+    final videoUrl = (movie['video_url'] ?? '').toString().trim();
+    if (videoUrl.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('ذخیره شد: $path')),
+          const SnackBar(content: Text('لینک دانلود مستقیمی برای این مورد ثبت نشده است')),
+        );
+      }
+      return;
+    }
+
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      final path = '${dir.path}/$title.mp4';
+      await Dio().download(videoUrl, path);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('فایل در حافظه برنامه ذخیره شد: $path')),
         );
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('امکان دانلود در این شبکه فراهم نشد')),
+          const SnackBar(content: Text('دانلود در این شبکه انجام نشد')),
         );
       }
     }
@@ -519,9 +563,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                                         IconButton(
                                           icon: const Icon(Icons.download, size: 20),
                                           tooltip: 'دانلود',
-                                          onPressed: () => _downloadSampleClip(
-                                            title.toString().replaceAll(' ', '_'),
-                                          ),
+                                          onPressed: () => _downloadSampleClip(movie),
                                         ),
                                       ],
                                     ),
