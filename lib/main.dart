@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_tts/flutter_tts.dart';
@@ -49,8 +50,33 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
   List _movies = [];
   bool _isLoading = true;
   String _selectedCategory = 'همه';
+  String _activeTtsLang = 'fa-IR';
 
   final List _fallbackMovies = [
+    {
+      'title': 'Dexter',
+      'category': 'سریال',
+      'overview': 'کارشناس تحلیل خون پلیس میامی که در زندگی مخفی خود قاتل زنجیره‌ای مجرمان فراری از قانون است.',
+      'poster_path': null,
+      'video_url': '',
+      'dialogues': [
+        'دکستر: شب‌ها وقتی شهر می‌خوابد، تاریکی واقعی من بیدار می‌شود.',
+        'دکستر: قانون همیشه قاتلان را مجازات نمی‌کند؛ من این کار را می‌کنم.',
+        'دبرا: دکستر، بعضی رازها خیلی سنگین‌تر از آنند که پنهان بمانند.',
+      ],
+    },
+    {
+      'title': 'Sherlock',
+      'category': 'سریال',
+      'overview': 'شرلوک هلمز و دکتر جان واتسون با هوش و دقت بی‌نظیر، پیچیده‌ترین پرونده‌های جنایی لندن مدرن را حل می‌کنند.',
+      'poster_path': null,
+      'video_url': '',
+      'dialogues': [
+        'شرلوک: تو می‌بینی، اما مشاهده نمی‌کنی؛ تفاوت این دو بسیار زیاد است.',
+        'واتسون: وقتی غیرممکن‌ها را کنار بگذاری، هرچه بماند حقیقت است.',
+        'شرلوک: بازی دوباره شروع شده؛ اطلاعات بده.',
+      ],
+    },
     {
       'title': 'Arrow',
       'category': 'سریال',
@@ -134,9 +160,23 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
 
   Future<void> _setupTts() async {
     try {
-      await _tts.setLanguage('fa-IR');
-      await _tts.setSpeechRate(0.46);
+      await _tts.setVolume(1.0);
+      await _tts.setSpeechRate(0.45);
       await _tts.setPitch(1.0);
+
+      final langs = await _tts.getLanguages;
+      if (langs is List) {
+        final hasFa = langs.any((l) => l.toString().toLowerCase().startsWith('fa'));
+        if (hasFa) {
+          _activeTtsLang = 'fa-IR';
+          await _tts.setLanguage('fa-IR');
+        } else if (langs.isNotEmpty) {
+          _activeTtsLang = langs.first.toString();
+          await _tts.setLanguage(_activeTtsLang);
+        }
+      } else {
+        await _tts.setLanguage('fa-IR');
+      }
     } catch (_) {}
   }
 
@@ -194,6 +234,12 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
 
   String _offlineAiSuggestion(String query) {
     final q = query.toLowerCase();
+    if (q.contains('dexter') || q.contains('جنایی') || q.contains('معمایی') || q.contains('قاتل')) {
+      return 'پیشنهادهای مشابه Dexter و ژانر جنایی/معمایی:\n'
+          '1. Sherlock — معمایی و کارآگاهی با تحلیل دقیق صحنه‌های جرم.\n'
+          '2. Breaking Bad — درام جنایی و پرتنش با تحول شخصیت.\n'
+          '3. Daredevil — فضای تاریک و مبارزه با جرم.';
+    }
     if (q.contains('arrow') || q.contains('اکشن') || q.contains('ابرقهرمان')) {
       return 'پیشنهادهای مشابه Arrow:\n'
           '1. Daredevil — اکشن خیابانی و تاریک با مبارزات نزدیک.\n'
@@ -202,14 +248,14 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     }
     if (q.contains('سریال') || q.contains('درام')) {
       return 'پیشنهاد سریال:\n'
-          '1. Breaking Bad — تحول شخصیت و تنش بالا.\n'
-          '2. Arrow — اکشن و ماجراجویی.\n'
-          '3. Squid Game — بقا و هیجان.';
+          '1. Dexter — جنایی و روان‌شناختی.\n'
+          '2. Sherlock — معمایی و کارآگاهی.\n'
+          '3. Breaking Bad — درام و هیجان.';
     }
     return 'پیشنهاد فیلم و سریال:\n'
-        '1. Inception — علمی‌تخیلی و معمایی.\n'
-        '2. Interstellar — ماجراجویی فضایی.\n'
-        '3. Arrow — اکشن و سریال ماجراجویانه.';
+        '1. Dexter — جنایی و معمایی.\n'
+        '2. Inception — علمی‌تخیلی و ذهنی.\n'
+        '3. Sherlock — کارآگاهی و هوشمند.';
   }
 
   Future<void> _speakLine(String rawLine) async {
@@ -241,17 +287,27 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
 
     try {
       await _tts.stop();
-      await _tts.setLanguage('fa-IR');
-      await _tts.speak(textToSpeak);
+      await _tts.setVolume(1.0);
+      await _tts.setSpeechRate(0.45);
+      await _tts.setLanguage(_activeTtsLang);
+      final state = await _tts.speak(textToSpeak);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('پخش دوبله: $textToSpeak')),
+          SnackBar(
+            content: Text(
+              state == 1
+                  ? 'در حال پخش ($ _activeTtsLang ): $textToSpeak'
+                  : 'صدای فارسی در گوشی فعال نیست؛ بسته صوتی TTS فارسی را بررسی کنید.',
+            ),
+          ),
         );
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('موتور صوتی TTS فارسی در گوشی فعال نیست')),
+          const SnackBar(
+            content: Text('خطا در پخش صوت؛ موتور TTS فارسی گوشی را بررسی کنید.'),
+          ),
         );
       }
     }
@@ -326,7 +382,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                   TextField(
                     controller: controller,
                     decoration: const InputDecoration(
-                      hintText: 'مثلاً: Arrow یا سریال اکشن...',
+                      hintText: 'مثلاً: dexter یا سریال جنایی...',
                       border: OutlineInputBorder(),
                     ),
                   ),
@@ -475,31 +531,40 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     await controller?.dispose();
   }
 
-  Future<void> _downloadSampleClip(Map movie) async {
-    final title = (movie['title'] ?? 'media').toString().replaceAll(' ', '_');
+  Future<void> _downloadOrSaveScript(Map movie) async {
+    final safeTitle = (movie['title'] ?? 'media')
+        .toString()
+        .replaceAll(RegExp(r'[^a-zA-Z0-9_\-]'), '_');
     final videoUrl = (movie['video_url'] ?? '').toString().trim();
-    if (videoUrl.isEmpty) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('لینک دانلود مستقیمی برای این مورد ثبت نشده است')),
-        );
-      }
-      return;
-    }
 
     try {
       final dir = await getApplicationDocumentsDirectory();
-      final path = '${dir.path}/$title.mp4';
-      await Dio().download(videoUrl, path);
+      if (videoUrl.isNotEmpty) {
+        final path = '${dir.path}/$safeTitle.mp4';
+        await Dio().download(videoUrl, path);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('ویدیو ذخیره شد: $path')),
+          );
+        }
+        return;
+      }
+
+      final dialogues = (movie['dialogues'] is List) ? (movie['dialogues'] as List) : [];
+      final content = 'عنوان: ${movie['title']}\n\nخلاصه: ${movie['overview']}\n\nدیالوگ‌های دوبله فارسی:\n${dialogues.join('\n')}';
+      final txtPath = '${dir.path}/${safeTitle}_dub.txt';
+      final file = File(txtPath);
+      await file.writeAsString(content);
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('فایل در حافظه برنامه ذخیره شد: $path')),
+          SnackBar(content: Text('متن دوبله ذخیره شد: $txtPath')),
         );
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('دانلود در این شبکه انجام نشد')),
+          const SnackBar(content: Text('خطا در ذخیره فایل در حافظه برنامه')),
         );
       }
     }
@@ -627,8 +692,8 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                                         ),
                                         IconButton(
                                           icon: const Icon(Icons.download, size: 20),
-                                          tooltip: 'دانلود',
-                                          onPressed: () => _downloadSampleClip(movie),
+                                          tooltip: 'ذخیره دوبله/رسانه',
+                                          onPressed: () => _downloadOrSaveScript(movie),
                                         ),
                                       ],
                                     ),
