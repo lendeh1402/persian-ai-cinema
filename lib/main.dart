@@ -95,19 +95,23 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
           .timeout(const Duration(seconds: 8));
 
       if (res.statusCode == 200) {
-        final decoded = json.decode(res.body) as Map<String, dynamic>;
-        final rawList = (decoded['results'] as List? ?? []);
-        final parsed = rawList.map>((item) {
-          final m = Map<String, dynamic>.from(item as Map);
-          return {
-            'title': m['title'] ?? m['name'] ?? 'بدون عنوان',
-            'overview': (m['overview'] as String?)?.isNotEmpty == true
-                ? m['overview']
-                : 'خلاصه داستان این اثر برای دوبله فارسی آماده است.',
-            'poster_path': m['poster_path'],
-            'category': m['media_type'] == 'tv' ? 'سریال' : 'فیلم',
-          };
-        }).toList();
+        final decoded = json.decode(res.body);
+        final List rawList = (decoded['results'] as List?) ?? [];
+        final List> parsed = [];
+        for (final item in rawList) {
+          if (item is Map) {
+            final m = Map<String, dynamic>.from(item);
+            final ov = m['overview'];
+            parsed.add({
+              'title': m['title'] ?? m['name'] ?? 'بدون عنوان',
+              'overview': (ov is String && ov.isNotEmpty)
+                  ? ov
+                  : 'خلاصه داستان این اثر برای دوبله فارسی آماده است.',
+              'poster_path': m['poster_path'],
+              'category': m['media_type'] == 'tv' ? 'سریال' : 'فیلم',
+            });
+          }
+        }
 
         setState(() {
           _movies = parsed.isNotEmpty ? parsed : _fallbackMovies;
@@ -136,9 +140,8 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         ),
       ]).timeout(const Duration(seconds: 10));
 
-      final persianScript = response.text?.trim().isNotEmpty == true
-          ? response.text!.trim()
-          : sourceText;
+      final txt = response.text?.trim();
+      final persianScript = (txt != null && txt.isNotEmpty) ? txt : sourceText;
       await _tts.speak(persianScript);
     } catch (_) {
       await _tts.speak(sourceText);
