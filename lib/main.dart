@@ -5,6 +5,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:video_player/video_player.dart';
 
 void main() {
   runApp(const NextDubCinemaApp());
@@ -16,7 +17,7 @@ class NextDubCinemaApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'دوبله هوشمند فیلم و سریال',
+      title: 'سینمای دوبله هوشمند',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark().copyWith(
         primaryColor: const Color(0xFFE50914),
@@ -51,22 +52,36 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
 
   final List _fallbackMovies = [
     {
+      'title': 'Arrow',
+      'overview': 'الیور کوئین پس از پنج سال بقا در جزیره‌ای دورافتاده، به استار سیتی بازمی‌گردد تا با کمان و مهارت‌های رزمی عدالت را اجرا کند.',
+      'poster_path': null,
+      'category': 'سریال',
+      'dub_script': 'دوبله فارسی: پس از پنج سال زنده ماندن در جزیره، من یک هدف دارم؛ نجات شهرم از فساد و تاریکی.',
+      'video_url': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+    },
+    {
       'title': 'Inception',
       'overview': 'دزدی ماهر که با نفوذ به لایه‌های عمیق رویا اسرار را می‌رباید، ماموریتی غیرممکن برای کاشت یک ایده قبول می‌کند.',
       'poster_path': null,
-      'category': 'علمی‌تخیلی',
+      'category': 'فیلم',
+      'dub_script': 'دوبله فارسی: یک ایده مثل ویروس است؛ مقاوم، مسری و بسیار دشوار برای ریشه‌کن شدن در ذهن.',
+      'video_url': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
     },
     {
       'title': 'Breaking Bad',
       'overview': 'معلم شیمی پس از تشخیص بیماری، برای تامین آینده خانواده‌اش وارد دنیای پرخطر تولید مواد می‌شود.',
       'poster_path': null,
-      'category': 'درام',
+      'category': 'سریال',
+      'dub_script': 'دوبله فارسی: من در خطر نیستم اسکایلر؛ من کسی هستم که در را می‌زند.',
+      'video_url': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
     },
     {
       'title': 'Squid Game',
       'overview': 'صدها فرد بدهکار برای برنده شدن جایزه بزرگ وارد بازی‌های مرگبار و نوستالژیک کودکان می‌شوند.',
       'poster_path': null,
       'category': 'سریال',
+      'dub_script': 'دوبله فارسی: بازی اول شروع شد؛ فقط کافی است در لحظه مناسب حرکت نکنید.',
+      'video_url': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4',
     },
   ];
 
@@ -92,7 +107,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
               'https://api.themoviedb.org/3/trending/all/week?api_key=$tmdbApiKey&language=fa-IR',
             ),
           )
-          .timeout(const Duration(seconds: 8));
+          .timeout(const Duration(seconds: 7));
 
       if (res.statusCode == 200) {
         final decoded = json.decode(res.body);
@@ -102,13 +117,19 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
           for (final item in rawList) {
             if (item is Map) {
               final ov = item['overview'];
+              final title = item['title'] ?? item['name'] ?? 'بدون عنوان';
+              final dubText = (ov is String && ov.isNotEmpty)
+                  ? 'دوبله فارسی: $ov'
+                  : 'دوبله فارسی آماده پخش برای $title';
               parsed.add({
-                'title': item['title'] ?? item['name'] ?? 'بدون عنوان',
+                'title': title,
                 'overview': (ov is String && ov.isNotEmpty)
                     ? ov
                     : 'خلاصه داستان این اثر برای دوبله فارسی آماده است.',
                 'poster_path': item['poster_path'],
                 'category': item['media_type'] == 'tv' ? 'سریال' : 'فیلم',
+                'dub_script': dubText,
+                'video_url': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
               });
             }
           }
@@ -128,8 +149,29 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     });
   }
 
-  Future<void> _speakDubbedScript(String sourceText) async {
+  String _offlineAiSuggestion(String query) {
+    final q = query.toLowerCase();
+    if (q.contains('arrow') || q.contains('اکشن') || q.contains('ابرقهرمان')) {
+      return 'پیشنهادهای مشابه Arrow (حالت آفلاین/جایگزین):\n'
+          '1. Daredevil — اکشن خیابانی و تاریک با صحنه‌های مبارزه نزدیک.\n'
+          '2. The Punisher — درام اکشن پرکشش با محوریت انتقام و عدالت.\n'
+          '3. The Flash — علمی‌تخیلی و اکشن سریع با موضوع سفر در زمان.';
+    }
+    if (q.contains('سریال') || q.contains('درام')) {
+      return 'پیشنهاد سریال (حالت آفلاین/جایگزین):\n'
+          '1. Breaking Bad — تحول شخصیت و تنش روانی بالا.\n'
+          '2. Better Call Saul — پیش‌درآمد خوش‌ساخت با دیالوگ‌های قوی.\n'
+          '3. Dark — معمایی و علمی‌تخیلی با روایت دقیق.';
+    }
+    return 'پیشنهاد فیلم و سریال (حالت آفلاین/جایگزین):\n'
+        '1. Inception — علمی‌تخیلی و ذهنی.\n'
+        '2. Interstellar — ماجراجویی فضایی و احساسی.\n'
+        '3. Arrow — اکشن و سریال ماجراجویانه.';
+  }
+
+  Future<void> _speakDubbedScript(Map item) async {
     await _tts.stop();
+    final rawScript = (item['dub_script'] ?? item['overview'] ?? item['title'] ?? '').toString();
     try {
       final model = GenerativeModel(
         model: 'gemini-2.0-flash',
@@ -137,15 +179,14 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       );
       final response = await model.generateContent([
         Content.text(
-          'متن زیر را به فارسی روان، طبیعی و مناسب دوبله فیلم/سریال برگردان و فقط متن فارسی نهایی را بده:\n$sourceText',
+          'متن زیر را به فارسی روان و مناسب دوبله فیلم/سریال بازنویسی کن و فقط متن فارسی بده:\n$rawScript',
         ),
-      ]).timeout(const Duration(seconds: 10));
+      ]).timeout(const Duration(seconds: 7));
 
       final txt = response.text?.trim();
-      final persianScript = (txt != null && txt.isNotEmpty) ? txt : sourceText;
-      await _tts.speak(persianScript);
+      await _tts.speak((txt != null && txt.isNotEmpty) ? txt : rawScript);
     } catch (_) {
-      await _tts.speak(sourceText);
+      await _tts.speak(rawScript);
     }
   }
 
@@ -177,14 +218,14 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                   Content.text(
                     'کاربر به دنبال فیلم یا سریال با این درخواست است: "$q". سه گزینه مناسب با توضیح کوتاه و جذاب به فارسی پیشنهاد بده.',
                   ),
-                ]).timeout(const Duration(seconds: 12));
+                ]).timeout(const Duration(seconds: 8));
                 setModalState(() {
-                  resultText = res.text ?? 'پیشنهادی دریافت نشد.';
+                  resultText = res.text ?? _offlineAiSuggestion(q);
                   loading = false;
                 });
-              } catch (e) {
+              } catch (_) {
                 setModalState(() {
-                  resultText = 'خطا در اتصال به هوش مصنوعی: $e';
+                  resultText = _offlineAiSuggestion(q);
                   loading = false;
                 });
               }
@@ -209,7 +250,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                   TextField(
                     controller: controller,
                     decoration: const InputDecoration(
-                      hintText: 'مثلاً: سریال اکشن کره‌ای یا فیلم هیجانی...',
+                      hintText: 'مثلاً: Arrow یا سریال اکشن...',
                       border: OutlineInputBorder(),
                     ),
                   ),
@@ -233,6 +274,103 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         );
       },
     );
+  }
+
+  Future<void> _openPlayerSheet(Map movie) async {
+    final title = (movie['title'] ?? 'پخش ویدیو').toString();
+    final dubScript = (movie['dub_script'] ?? movie['overview'] ?? '').toString();
+    final videoUrl = (movie['video_url'] ?? '').toString();
+
+    VideoPlayerController? controller;
+    if (videoUrl.isNotEmpty) {
+      controller = VideoPlayerController.networkUrl(Uri.parse(videoUrl));
+      try {
+        await controller.initialize();
+        await controller.play();
+      } catch (_) {}
+    }
+
+    if (!mounted) return;
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF14141B),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            final isInit = controller?.value.isInitialized == true;
+            final isPlaying = controller?.value.isPlaying == true;
+
+            return Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    height: 200,
+                    color: Colors.black,
+                    child: isInit
+                        ? AspectRatio(
+                            aspectRatio: controller!.value.aspectRatio,
+                            child: VideoPlayer(controller),
+                          )
+                        : const Center(
+                            child: Text(
+                              'پیش‌نمایش ویدیو در این شبکه در دسترس نیست؛ می‌توانید دوبله صوتی را پخش کنید.',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF20202B),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(dubScript),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      if (isInit)
+                        ElevatedButton.icon(
+                          onPressed: () async {
+                            if (isPlaying) {
+                              await controller!.pause();
+                            } else {
+                              await controller!.play();
+                            }
+                            setModalState(() {});
+                          },
+                          icon: Icon(isPlaying ? Icons.pause : Icons.play_arrow),
+                          label: Text(isPlaying ? 'توقف ویدیو' : 'پخش ویدیو'),
+                        ),
+                      ElevatedButton.icon(
+                        onPressed: () => _speakDubbedScript(movie),
+                        icon: const Icon(Icons.record_voice_over),
+                        label: const Text('پخش دوبله فارسی'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    await _tts.stop();
+    await controller?.dispose();
   }
 
   Future<void> _downloadSampleClip(String fileName) async {
@@ -335,61 +473,63 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                     itemBuilder: (context, index) {
                       final movie = filtered[index];
                       final title = movie['title'] ?? 'بدون عنوان';
-                      final overview = movie['overview'] ?? '';
                       final poster = movie['poster_path'];
 
                       return Card(
                         color: const Color(0xFF181820),
                         clipBehavior: Clip.antiAlias,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(
-                              child: poster != null
-                                  ? Image.network(
-                                      'https://image.tmdb.org/t/p/w500$poster',
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => const Center(
-                                        child: Icon(Icons.movie, size: 44),
-                                      ),
-                                    )
-                                  : const Center(
-                                      child: Icon(Icons.movie, size: 44),
-                                    ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.all(8),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontWeight: FontWeight.bold),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      IconButton(
-                                        icon: const Icon(Icons.record_voice_over, size: 20),
-                                        tooltip: 'دوبله فارسی',
-                                        onPressed: () => _speakDubbedScript(overview),
-                                      ),
-                                      IconButton(
-                                        icon: const Icon(Icons.download, size: 20),
-                                        tooltip: 'دانلود',
-                                        onPressed: () => _downloadSampleClip(
-                                          title.toString().replaceAll(' ', '_'),
+                        child: InkWell(
+                          onTap: () => _openPlayerSheet(movie),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                child: poster != null
+                                    ? Image.network(
+                                        'https://image.tmdb.org/t/p/w500$poster',
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) => const Center(
+                                          child: Icon(Icons.play_circle_fill, size: 48),
                                         ),
+                                      )
+                                    : const Center(
+                                        child: Icon(Icons.play_circle_fill, size: 48),
                                       ),
-                                    ],
-                                  ),
-                                ],
                               ),
-                            ),
-                          ],
+                              Padding(
+                                padding: const EdgeInsets.all(8),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontWeight: FontWeight.bold),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        IconButton(
+                                          icon: const Icon(Icons.record_voice_over, size: 20),
+                                          tooltip: 'دوبله فارسی',
+                                          onPressed: () => _speakDubbedScript(movie),
+                                        ),
+                                        IconButton(
+                                          icon: const Icon(Icons.download, size: 20),
+                                          tooltip: 'دانلود',
+                                          onPressed: () => _downloadSampleClip(
+                                            title.toString().replaceAll(' ', '_'),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       );
                     },
