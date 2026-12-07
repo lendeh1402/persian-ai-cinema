@@ -53,51 +53,75 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
   final List _fallbackMovies = [
     {
       'title': 'Arrow',
+      'category': 'سریال',
       'overview': 'الیور کوئین پس از پنج سال بقا در جزیره‌ای دورافتاده، به استار سیتی بازمی‌گردد تا با کمان و مهارت‌های رزمی عدالت را اجرا کند.',
       'poster_path': null,
-      'category': 'سریال',
-      'dub_script': 'پس از پنج سال زنده ماندن در جزیره، من یک هدف دارم؛ نجات شهرم از فساد و تاریکی.',
       'video_url': '',
+      'dialogues': [
+        'الیور: پنج سال در جهنم زنده ماندم تا امروز برگردم.',
+        'الیور: این شهر در تاریکی فرو رفته و کسی باید جلوی آن را بگیرد.',
+        'دیگل: پس آماده باش؛ ما از امشب شروع می‌کنیم.',
+      ],
     },
     {
       'title': 'Inception',
+      'category': 'فیلم',
       'overview': 'دزدی ماهر که با نفوذ به لایه‌های عمیق رویا اسرار را می‌رباید، ماموریتی غیرممکن برای کاشت یک ایده قبول می‌کند.',
       'poster_path': null,
-      'category': 'فیلم',
-      'dub_script': 'یک ایده مثل ویروس است؛ مقاوم، مسری و بسیار دشوار برای ریشه‌کن شدن در ذهن.',
       'video_url': '',
+      'dialogues': [
+        'کاب: یک ایده مثل ویروس است؛ مقاوم، مسری و بسیار دشوار برای ریشه‌کن شدن در ذهن.',
+        'آریادنه: اگر رویا فرو بریزد چه اتفاقی می‌افتد؟',
+        'کاب: ذهن قربانی به شدت واکنش نشان می‌دهد.',
+      ],
     },
     {
       'title': 'Breaking Bad',
+      'category': 'سریال',
       'overview': 'معلم شیمی پس از تشخیص بیماری، برای تامین آینده خانواده‌اش وارد دنیای پرخطر تولید مواد می‌شود.',
       'poster_path': null,
-      'category': 'سریال',
-      'dub_script': 'من در خطر نیستم اسکایلر؛ من کسی هستم که در را می‌زند.',
       'video_url': '',
+      'dialogues': [
+        'والتر: من در خطر نیستم اسکایلر؛ من کسی هستم که در را می‌زند.',
+        'جسی: یعنی ما الان دقیقاً داریم چیکار می‌کنیم؟',
+        'والتر: داریم قوانین بازی را عوض می‌کنیم.',
+      ],
     },
     {
       'title': 'Squid Game',
+      'category': 'سریال',
       'overview': 'صدها فرد بدهکار برای برنده شدن جایزه بزرگ وارد بازی‌های مرگبار و نوستالژیک کودکان می‌شوند.',
       'poster_path': null,
-      'category': 'سریال',
-      'dub_script': 'بازی اول شروع شد؛ فقط کافی است در لحظه مناسب حرکت نکنید.',
       'video_url': '',
+      'dialogues': [
+        'مجری: بازی اول شروع شد؛ فقط کافی است در لحظه مناسب حرکت نکنید.',
+        'گی‌هون: ما که فقط برای یک بازی ساده آمده بودیم!',
+        'بازیکن: هیچ راه برگشتی وجود ندارد.',
+      ],
     },
     {
       'title': 'Interstellar',
+      'category': 'فیلم',
       'overview': 'گروهی از فضانوردان برای یافتن سیاره‌ای قابل سکونت و نجات بشر وارد کرم‌چاله‌ای فضایی می‌شوند.',
       'poster_path': null,
-      'category': 'فیلم',
-      'dub_script': 'عشق تنها چیزی است که می‌تواند زمان و فضا را درنوردد.',
       'video_url': '',
+      'dialogues': [
+        'کوپر: ما همیشه جایگاه خودمان را در ستاره‌ها فراموش کرده‌ایم.',
+        'برند: عشق تنها چیزی است که می‌تواند زمان و فضا را درنوردد.',
+        'کوپر: هر ثانیه اینجا، سال‌ها در زمین می‌گذرد.',
+      ],
     },
     {
       'title': 'Daredevil',
+      'category': 'سریال',
       'overview': 'وکیل نابینای روزها و مبارز نقاب‌دار شب‌ها، در محله هلز کیچن با جرم و فساد می‌جنگد.',
       'poster_path': null,
-      'category': 'سریال',
-      'dub_script': 'من قاضی نیستم، اما در این شهر کسی نباید از قانون فرار کند.',
       'video_url': '',
+      'dialogues': [
+        'مت: من قاضی نیستم، اما در این شهر کسی نباید از قانون فرار کند.',
+        'فوگی: تو واقعاً فکر می‌کنی با این ضربه‌ها همه چیز درست می‌شود؟',
+        'مت: اگر من نایستم، هیچ‌کس نمی‌ایستد.',
+      ],
     },
   ];
 
@@ -111,7 +135,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
   Future<void> _setupTts() async {
     try {
       await _tts.setLanguage('fa-IR');
-      await _tts.setSpeechRate(0.5);
+      await _tts.setSpeechRate(0.46);
       await _tts.setPitch(1.0);
     } catch (_) {}
   }
@@ -136,17 +160,19 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
             if (item is Map) {
               final ov = item['overview'];
               final title = item['title'] ?? item['name'] ?? 'بدون عنوان';
+              final summary = (ov is String && ov.isNotEmpty)
+                  ? ov
+                  : 'خلاصه داستان این اثر برای دوبله فارسی آماده است.';
               parsed.add({
                 'title': title,
-                'overview': (ov is String && ov.isNotEmpty)
-                    ? ov
-                    : 'خلاصه داستان این اثر برای دوبله فارسی آماده است.',
+                'overview': summary,
                 'poster_path': item['poster_path'],
                 'category': item['media_type'] == 'tv' ? 'سریال' : 'فیلم',
-                'dub_script': (ov is String && ov.isNotEmpty)
-                    ? ov
-                    : 'دوبله فارسی آماده پخش برای $title',
                 'video_url': '',
+                'dialogues': [
+                  summary,
+                  'نسخه دوبله فارسی برای $title آماده شنیدن است.',
+                ],
               });
             }
           }
@@ -186,10 +212,16 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         '3. Arrow — اکشن و سریال ماجراجویانه.';
   }
 
-  Future<void> _speakDubbedScript(Map item) async {
-    final rawScript = (item['dub_script'] ?? item['overview'] ?? item['title'] ?? '').toString();
-    String textToSpeak = rawScript;
+  Future<void> _speakLine(String rawLine) async {
+    final cleanLine = rawLine.contains('：')
+        ? rawLine.split('：').sublist(1).join('：').trim()
+        : (rawLine.contains(':')
+            ? rawLine.split(':').sublist(1).join(':').trim()
+            : rawLine.trim());
+    final source = cleanLine.isNotEmpty ? cleanLine : rawLine.trim();
+    if (source.isEmpty) return;
 
+    String textToSpeak = source;
     try {
       final model = GenerativeModel(
         model: 'gemini-2.0-flash',
@@ -197,7 +229,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       );
       final response = await model.generateContent([
         Content.text(
-          'متن زیر را به فارسی روان و مناسب دوبله فیلم/سریال بازنویسی کن و فقط متن فارسی بده:\n$rawScript',
+          'دیالوگ زیر را به فارسی روان و مناسب دوبله بازنویسی کن و فقط متن فارسی بده:\n$source',
         ),
       ]).timeout(const Duration(seconds: 6));
 
@@ -213,7 +245,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       await _tts.speak(textToSpeak);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('در حال پخش دوبله صوتی فارسی...')),
+          SnackBar(content: Text('پخش دوبله: $textToSpeak')),
         );
       }
     } catch (_) {
@@ -223,6 +255,15 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         );
       }
     }
+  }
+
+  Future<void> _speakMovieDub(Map item) async {
+    final dialogues = item['dialogues'];
+    if (dialogues is List && dialogues.isNotEmpty) {
+      await _speakLine(dialogues.join(' . '));
+      return;
+    }
+    await _speakLine((item['overview'] ?? item['title'] ?? '').toString());
   }
 
   Future<void> _openAiSmartPicker() async {
@@ -313,8 +354,9 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
 
   Future<void> _openPlayerSheet(Map movie) async {
     final title = (movie['title'] ?? 'پخش ویدیو').toString();
-    final dubScript = (movie['dub_script'] ?? movie['overview'] ?? '').toString();
+    final overview = (movie['overview'] ?? '').toString();
     final videoUrl = (movie['video_url'] ?? '').toString().trim();
+    final dialogues = (movie['dialogues'] is List) ? (movie['dialogues'] as List) : [];
 
     VideoPlayerController? controller;
     if (videoUrl.isNotEmpty) {
@@ -346,9 +388,9 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                     title,
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   Container(
-                    height: 190,
+                    height: 170,
                     color: Colors.black,
                     child: isInit
                         ? AspectRatio(
@@ -356,22 +398,18 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                             child: VideoPlayer(controller),
                           )
                         : const Center(
-                            child: Text(
-                              'لینک ویدیوی مستقیم برای این اثر هنوز تنظیم نشده است؛ از دوبله صوتی استفاده کنید.',
-                              textAlign: TextAlign.center,
+                            child: Padding(
+                              padding: EdgeInsets.all(12),
+                              child: Text(
+                                'لینک ویدیوی مستقیم برای این اثر تنظیم نشده است؛ می‌توانید دیالوگ‌های دوبله فارسی را خط‌به‌خط یا یک‌جا پخش کنید.',
+                                textAlign: TextAlign.center,
+                              ),
                             ),
                           ),
                   ),
+                  const SizedBox(height: 8),
+                  Text(overview, style: const TextStyle(color: Colors.white70)),
                   const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF20202B),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text('دوبله فارسی: $dubScript'),
-                  ),
-                  const SizedBox(height: 12),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
@@ -389,13 +427,40 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                           label: Text(isPlaying ? 'توقف ویدیو' : 'پخش ویدیو'),
                         ),
                       ElevatedButton.icon(
-                        onPressed: () => _speakDubbedScript(movie),
+                        onPressed: () => _speakMovieDub(movie),
                         icon: const Icon(Icons.record_voice_over),
-                        label: const Text('پخش دوبله فارسی'),
+                        label: const Text('پخش کل دوبله'),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'دیالوگ‌های دوبله فارسی:',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 6),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 180),
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: dialogues.length,
+                      itemBuilder: (context, idx) {
+                        final line = dialogues[idx].toString();
+                        return Card(
+                          color: const Color(0xFF20202B),
+                          margin: const EdgeInsets.only(bottom: 6),
+                          child: ListTile(
+                            dense: true,
+                            title: Text(line),
+                            trailing: IconButton(
+                              icon: const Icon(Icons.volume_up),
+                              onPressed: () => _speakLine(line),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
                 ],
               ),
             );
@@ -558,7 +623,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                                         IconButton(
                                           icon: const Icon(Icons.record_voice_over, size: 20),
                                           tooltip: 'دوبله فارسی',
-                                          onPressed: () => _speakDubbedScript(movie),
+                                          onPressed: () => _speakMovieDub(movie),
                                         ),
                                         IconButton(
                                           icon: const Icon(Icons.download, size: 20),
