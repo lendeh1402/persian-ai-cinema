@@ -49,13 +49,13 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
   final FlutterTts _tts = FlutterTts();
   final TextEditingController _searchController = TextEditingController();
 
-  List> _movies = [];
-  final Set<String> _favorites = {};
+  List _movies = [];
+  final Set _favorites = {};
   bool _isLoading = true;
   String _selectedCategory = 'همه';
   bool _isAvaEngineActive = false;
 
-  final List> _fallbackMovies = [
+  final List _fallbackMovies = [
     {
       'title': 'Big Buck Bunny',
       'category': 'فیلم',
@@ -376,7 +376,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     super.dispose();
   }
 
-  Future<void> _setupTts() async {
+  Future _setupTts() async {
     try {
       await _tts.setVolume(1.0);
       await _tts.setSpeechRate(0.5);
@@ -425,9 +425,9 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     } catch (_) {}
   }
 
-  Future<List<File>> _scanDeviceVideoFiles() async {
-    final found = <File>[];
-    final candidateDirs = <String>[
+  Future _scanDeviceVideoFiles() async {
+    final List found = [];
+    final List candidateDirs = [
       '/storage/emulated/0/Download',
       '/storage/emulated/0/Movies',
       '/storage/emulated/0/DCIM/Camera',
@@ -440,7 +440,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
 
     for (final path in candidateDirs) {
       try {
-        final dir = Directory(path);
+        final dir = Directory(path.toString());
         if (!dir.existsSync()) continue;
         for (final entity in dir.listSync(followLinks: false)) {
           if (entity is File) {
@@ -458,12 +458,12 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     return found;
   }
 
-  Future<String?> _pickPhoneVideoPath(BuildContext context, String initialPath) async {
+  Future _pickPhoneVideoPath(BuildContext context, String initialPath) async {
     final files = await _scanDeviceVideoFiles();
     final manualController = TextEditingController(text: initialPath);
     if (!context.mounted) return null;
 
-    return showModalBottomSheet<String>(
+    return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: const Color(0xFF1A1A24),
@@ -526,7 +526,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                     shrinkWrap: true,
                     itemCount: files.length,
                     itemBuilder: (_, i) {
-                      final f = files[i];
+                      final f = files[i] as File;
                       final name = f.path.split('/').last;
                       return Card(
                         color: const Color(0xFF242432),
@@ -548,7 +548,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     );
   }
 
-  Future<void> _loadArchiveMovies() async {
+  Future _loadArchiveMovies() async {
     setState(() => _isLoading = true);
     try {
       final searchUri = Uri.parse(
@@ -558,7 +558,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       if (res.statusCode == 200) {
         final decoded = json.decode(res.body);
         final docs = decoded['response']?['docs'];
-        final List> archiveItems = [];
+        final List archiveItems = [];
 
         if (docs is List) {
           for (final doc in docs) {
@@ -594,7 +594,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
               } catch (_) {}
 
               if (mp4Url.isNotEmpty) {
-                archiveItems.add(<String, dynamic>{
+                archiveItems.add({
                   'title': title,
                   'category': 'فیلم',
                   'genre': 'آرشیو آزاد • پخش مستقیم',
@@ -604,7 +604,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                   'poster_path': null,
                   'video_url': mp4Url,
                   'is_local': false,
-                  'dialogues': <String>[
+                  'dialogues': [
                     'دوبله فارسی: این اثر از آرشیو آزاد برای پخش مستقیم آماده شده است.',
                     shortDesc,
                   ],
@@ -615,9 +615,8 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         }
 
         if (archiveItems.isNotEmpty) {
-          final merged = >[...archiveItems, ..._fallbackMovies];
           setState(() {
-            _movies = merged;
+            _movies = [...archiveItems, ..._fallbackMovies];
             _isLoading = false;
           });
           if (mounted) {
@@ -638,7 +637,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     }
   }
 
-  Future<void> _loadMovies() async {
+  Future _loadMovies() async {
     setState(() => _isLoading = true);
     try {
       final res = await http
@@ -652,7 +651,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       if (res.statusCode == 200) {
         final decoded = json.decode(res.body);
         final rawList = decoded['results'];
-        final List> parsed = [];
+        final List parsed = [];
         if (rawList is List) {
           for (final item in rawList) {
             if (item is Map) {
@@ -662,7 +661,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                   ? ov
                   : 'خلاصه داستان این اثر برای دوبله فارسی آماده است.';
               final cat = item['media_type'] == 'tv' ? 'سریال' : 'فیلم';
-              parsed.add(<String, dynamic>{
+              parsed.add({
                 'title': title,
                 'overview': summary,
                 'poster_path': item['poster_path'],
@@ -672,7 +671,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                 'icon': Icons.movie_creation_outlined,
                 'video_url': '',
                 'is_local': false,
-                'dialogues': <String>[
+                'dialogues': [
                   summary,
                   'نسخه دوبله فارسی برای $title آماده خواندن است.',
                 ],
@@ -681,12 +680,10 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
           }
         }
 
-        final nextList = parsed.isNotEmpty
-            ? >[..._fallbackMovies, ...parsed]
-            : List>.from(_fallbackMovies);
-
         setState(() {
-          _movies = nextList;
+          _movies = parsed.isNotEmpty
+              ? [..._fallbackMovies, ...parsed]
+              : [..._fallbackMovies];
           _isLoading = false;
         });
         return;
@@ -694,7 +691,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     } catch (_) {}
 
     setState(() {
-      _movies = List>.from(_fallbackMovies);
+      _movies = [..._fallbackMovies];
       _isLoading = false;
     });
   }
@@ -765,7 +762,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     return fallbackPoster();
   }
 
-  Future<File?> _savePosterPng(Map movie, String safeTitle, Directory dir) async {
+  Future _savePosterPng(Map movie, String safeTitle, Directory dir) async {
     try {
       final Color accent = (movie['accent'] is Color)
           ? movie['accent'] as Color
@@ -820,7 +817,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     });
   }
 
-  Future<void> _copyPersianText(String text, {bool forAva = false}) async {
+  Future _copyPersianText(String text, {bool forAva = false}) async {
     await Clipboard.setData(ClipboardData(text: text));
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -837,7 +834,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     }
   }
 
-  Future<void> _speakLine(String rawLine) async {
+  Future _speakLine(String rawLine) async {
     final cleanLine = rawLine.contains('：')
         ? rawLine.split('：').sublist(1).join('：').trim()
         : (rawLine.contains(':')
@@ -886,7 +883,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     }
   }
 
-  Future<String> _generateNewPersianDialogue(Map movie) async {
+  Future _generateNewPersianDialogue(Map movie) async {
     final title = (movie['title'] ?? 'این اثر').toString();
     final genre = (movie['genre'] ?? movie['category'] ?? '').toString();
     try {
@@ -929,9 +926,9 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         '3. Interstellar — علمی‌تخیلی و درام.';
   }
 
-  Future<void> _openSavedFilesSheet() async {
+  Future _openSavedFilesSheet() async {
     final dir = await getApplicationDocumentsDirectory();
-    List entries = dir.listSync().whereType<File>().toList();
+    List entries = dir.listSync().whereType().toList().where((e) => e is File).toList();
 
     if (!mounted) return;
     await showModalBottomSheet(
@@ -1007,7 +1004,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                                 onPressed: () async {
                                   try {
                                     await file.delete();
-                                    entries = dir.listSync().whereType<File>().toList();
+                                    entries = dir.listSync().where((e) => e is File).toList();
                                     setModalState(() {});
                                   } catch (_) {}
                                 },
@@ -1083,7 +1080,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     );
   }
 
-  Future<void> _openAiSmartPicker() async {
+  Future _openAiSmartPicker() async {
     final controller = TextEditingController();
     String resultText = '';
     bool loading = false;
@@ -1095,7 +1092,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setModalState) {
-            Future<void> generatePick() async {
+            Future generatePick() async {
               final q = controller.text.trim();
               if (q.isEmpty) return;
               setModalState(() {
@@ -1174,7 +1171,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     );
   }
 
-  Future<void> _openPlayerSheet(Map movie) async {
+  Future _openPlayerSheet(Map movie) async {
     final title = (movie['title'] ?? 'پخش ویدیو').toString();
     final genre = (movie['genre'] ?? movie['category'] ?? '').toString();
     final overview = (movie['overview'] ?? '').toString();
@@ -1192,7 +1189,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     String playerError = '';
     VideoPlayerController? controller;
 
-    Future<void> initVideoSource(String source, bool local, StateSetter setModalState) async {
+    Future initVideoSource(String source, bool local, StateSetter setModalState) async {
       final clean = source.trim();
       if (clean.isEmpty) {
         setModalState(() {
@@ -1329,7 +1326,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                           child: OutlinedButton.icon(
                             onPressed: () async {
                               final picked = await _pickPhoneVideoPath(ctx, urlController.text);
-                              if (picked != null && picked.isNotEmpty) {
+                              if (picked is String && picked.isNotEmpty) {
                                 urlController.text = picked;
                                 currentUrl = picked;
                                 isLocalFile = true;
@@ -1461,7 +1458,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     await controller?.dispose();
   }
 
-  Future<void> _downloadOrSaveScript(Map movie) async {
+  Future _downloadOrSaveScript(Map movie) async {
     final safeTitle = (movie['title'] ?? 'media')
         .toString()
         .replaceAll(RegExp(r'[^a-zA-Z0-9_\-]'), '_');
