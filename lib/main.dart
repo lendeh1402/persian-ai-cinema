@@ -53,8 +53,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
   final Set<String> _favorites = {};
   bool _isLoading = true;
   String _selectedCategory = 'همه';
-  String _activeVoiceLang = 'en-US';
-  bool _hasPersianLocalVoice = false;
+  bool _isAvaEngineActive = false;
 
   final List> _fallbackMovies = [
     {
@@ -380,21 +379,173 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
   Future<void> _setupTts() async {
     try {
       await _tts.setVolume(1.0);
-      await _tts.setSpeechRate(0.48);
+      await _tts.setSpeechRate(0.5);
       await _tts.setPitch(1.0);
-      final langs = await _tts.getLanguages;
-      if (langs is List && langs.isNotEmpty) {
-        final hasFa = langs.any((l) => l.toString().toLowerCase().startsWith('fa'));
-        _hasPersianLocalVoice = hasFa;
-        if (hasFa) {
-          _activeVoiceLang = 'fa-IR';
-        } else {
-          final hasEn = langs.any((l) => l.toString().toLowerCase().startsWith('en'));
-          _activeVoiceLang = hasEn ? 'en-US' : langs.first.toString();
+
+      final defaultEngine = await _tts.getDefaultEngine;
+      final engines = await _tts.getEngines;
+      bool avaFound = false;
+      String? avaPkg;
+
+      if (engines is List) {
+        for (final e in engines) {
+          final s = e.toString();
+          final lower = s.toLowerCase();
+          if (lower.contains('ava') || lower.contains('tiny')) {
+            avaFound = true;
+            avaPkg = s;
+            break;
+          }
         }
-        await _tts.setLanguage(_activeVoiceLang);
       }
+
+      final defLower = (defaultEngine ?? '').toString().toLowerCase();
+      if (defLower.contains('ava') || defLower.contains('tiny')) {
+        _isAvaEngineActive = true;
+      } else if (avaFound && avaPkg != null) {
+        await _tts.setEngine(avaPkg);
+        _isAvaEngineActive = true;
+      }
+
+      if (_isAvaEngineActive) {
+        await _tts.setLanguage('fa-IR');
+      } else {
+        final langs = await _tts.getLanguages;
+        if (langs is List && langs.isNotEmpty) {
+          final hasFa = langs.any((l) => l.toString().toLowerCase().startsWith('fa'));
+          if (hasFa) {
+            await _tts.setLanguage('fa-IR');
+            _isAvaEngineActive = true;
+          } else {
+            await _tts.setLanguage('en-US');
+          }
+        }
+      }
+      if (mounted) setState(() {});
     } catch (_) {}
+  }
+
+  Future<List<File>> _scanDeviceVideoFiles() async {
+    final found = <File>[];
+    final candidateDirs = <String>[
+      '/storage/emulated/0/Download',
+      '/storage/emulated/0/Movies',
+      '/storage/emulated/0/DCIM/Camera',
+    ];
+
+    try {
+      final appDir = await getApplicationDocumentsDirectory();
+      candidateDirs.add(appDir.path);
+    } catch (_) {}
+
+    for (final path in candidateDirs) {
+      try {
+        final dir = Directory(path);
+        if (!dir.existsSync()) continue;
+        for (final entity in dir.listSync(followLinks: false)) {
+          if (entity is File) {
+            final lower = entity.path.toLowerCase();
+            if (lower.endsWith('.mp4') ||
+                lower.endsWith('.mkv') ||
+                lower.endsWith('.webm') ||
+                lower.endsWith('.3gp')) {
+              found.add(entity);
+            }
+          }
+        }
+      } catch (_) {}
+    }
+    return found;
+  }
+
+  Future<String?> _pickPhoneVideoPath(BuildContext context, String initialPath) async {
+    final files = await _scanDeviceVideoFiles();
+    final manualController = TextEditingController(text: initialPath);
+    if (!context.mounted) return null;
+
+    return showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF1A1A24),
+      builder: (ctx) {
+        return Padding(
+          padding: EdgeInsets.only(
+            left: 16,
+            right: 16,
+            top: 16,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'انتخاب فایل ویدیویی از گوشی',
+                textDirection: TextDirection.rtl,
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: manualController,
+                decoration: const InputDecoration(
+                  hintText: 'مثلاً /storage/emulated/0/Download/movie.mp4',
+                  isDense: true,
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              ElevatedButton.icon(
+                onPressed: () {
+                  final p = manualController.text.trim();
+                  Navigator.pop(ctx, p.isEmpty ? null : p);
+                },
+                icon: const Icon(Icons.check),
+                label: const Text('تایید مسیر واردشده'),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'فایل‌های ویدیویی یافت‌شده روی گوشی (${files.length}):',
+                textDirection: TextDirection.rtl,
+                style: const TextStyle(fontSize: 12, color: Colors.white70),
+              ),
+              const SizedBox(height: 6),
+              if (files.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                    'فایل ویدیویی مستقیمی در پوشه‌های Download یا Movies پیدا نشد؛ مسیر را بالا وارد کنید.',
+                    textDirection: TextDirection.rtl,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12, color: Colors.white60),
+                  ),
+                )
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 220),
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: files.length,
+                    itemBuilder: (_, i) {
+                      final f = files[i];
+                      final name = f.path.split('/').last;
+                      return Card(
+                        color: const Color(0xFF242432),
+                        child: ListTile(
+                          dense: true,
+                          leading: const Icon(Icons.movie, color: Color(0xFFFFB703)),
+                          title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          subtitle: Text(f.path, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          onTap: () => Navigator.pop(ctx, f.path),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _loadArchiveMovies() async {
@@ -417,7 +568,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
               final rawDesc = doc['description'];
               final desc = (rawDesc is String && rawDesc.isNotEmpty)
                   ? rawDesc.replaceAll(RegExp(r'<[^>]*>'), '').trim()
-                  : 'فیلم آزاد از آرشیو اینترنت (Internet Archive) آماده پخش مستقیم.';
+                  : 'فیلم آزاد از آرشیو اینترنت آماده پخش مستقیم.';
               final shortDesc = desc.length > 180 ? '${desc.substring(0, 180)}...' : desc;
 
               String mp4Url = '';
@@ -666,11 +817,19 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     });
   }
 
-  Future<void> _copyPersianText(String text) async {
+  Future<void> _copyPersianText(String text, {bool forAva = false}) async {
     await Clipboard.setData(ClipboardData(text: text));
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('متن فارسی کپی شد.')),
+        SnackBar(
+          content: Text(
+            forAva
+                ? 'متن کپی شد! برنامه «آوا» را باز کرده و روی «چسباندن از کلیپ‌بورد» بزنید.'
+                : 'متن فارسی کپی شد.',
+            textDirection: TextDirection.rtl,
+          ),
+          duration: const Duration(seconds: 4),
+        ),
       );
     }
   }
@@ -694,7 +853,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         Content.text(
           'دیالوگ زیر را به فارسی روان و مناسب دوبله بازنویسی کن و فقط متن فارسی بده:\n$source',
         ),
-      ]).timeout(const Duration(seconds: 6));
+      ]).timeout(const Duration(seconds: 5));
 
       final txt = response.text?.trim();
       if (txt != null && txt.isNotEmpty) {
@@ -702,29 +861,25 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       }
     } catch (_) {}
 
-    bool spoke = false;
     try {
       await _setupTts();
       await _tts.stop();
-      if (_hasPersianLocalVoice) {
-        await _tts.speak(textToDisplay);
-        spoke = true;
-      } else {
-        await _tts.speak('Persian dialogue ready');
-        spoke = true;
-      }
-    } catch (_) {}
+      await _tts.speak(textToDisplay);
 
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _hasPersianLocalVoice && spoke
-                ? 'در حال پخش صدای فارسی: $textToDisplay'
-                : 'بسته صدای فارسی در تنظیمات گوشی فعال نیست؛ متن دوبله آماده است.',
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              _isAvaEngineActive
+                  ? 'در حال پخش با موتور فارسی آوا: $textToDisplay'
+                  : 'ارسال به موتور صوتی گوشی (در تنظیمات «آوا» را روی TalkBack فعال کنید).',
+              textDirection: TextDirection.rtl,
+            ),
           ),
-        ),
-      );
+        );
+      }
+    } catch (_) {
+      await _copyPersianText(textToDisplay, forAva: true);
     }
   }
 
@@ -790,7 +945,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'فایل‌های دوبله، ویدیو و پوستر (${entries.length})',
+                    'فایل‌های دوبله، صدا (WAV) و پوستر (${entries.length})',
                     textDirection: TextDirection.rtl,
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                   ),
@@ -813,8 +968,12 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                         itemBuilder: (context, index) {
                           final file = entries[index] as File;
                           final name = file.path.split('/').last;
-                          final isImage = name.endsWith('.png') || name.endsWith('.jpg');
-                          final isVideo = name.endsWith('.mp4') || name.endsWith('.mkv') || name.endsWith('.webm');
+                          final lower = name.toLowerCase();
+                          final isImage = lower.endsWith('.png') || lower.endsWith('.jpg');
+                          final isMedia = lower.endsWith('.mp4') ||
+                              lower.endsWith('.mkv') ||
+                              lower.endsWith('.wav') ||
+                              lower.endsWith('.mp3');
                           return Card(
                             color: const Color(0xFF21212D),
                             child: ListTile(
@@ -828,7 +987,12 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                                         fit: BoxFit.cover,
                                       ),
                                     )
-                                  : Icon(isVideo ? Icons.movie : Icons.description),
+                                  : Icon(
+                                      lower.endsWith('.wav') || lower.endsWith('.mp3')
+                                          ? Icons.audiotrack
+                                          : (isMedia ? Icons.movie : Icons.description),
+                                      color: const Color(0xFFFFB703),
+                                    ),
                               title: Text(name),
                               subtitle: Text(
                                 file.path,
@@ -846,13 +1010,13 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                                 },
                               ),
                               onTap: () async {
-                                if (isVideo) {
+                                if (isMedia) {
                                   Navigator.pop(ctx);
                                   await _openPlayerSheet({
                                     'title': name,
                                     'category': 'فیلم',
-                                    'genre': 'فایل ویدیویی محلی',
-                                    'overview': 'پخش فایل ویدیویی ذخیره‌شده از حافظه برنامه.',
+                                    'genre': 'فایل رسانه محلی',
+                                    'overview': 'پخش فایل ویدیویی یا صوتی (WAV/MP3) ذخیره‌شده.',
                                     'video_url': file.path,
                                     'is_local': true,
                                     'dialogues': ['پخش فایل محلی: $name'],
@@ -876,7 +1040,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                                   );
                                   return;
                                 }
-                                if (!name.endsWith('.txt')) return;
+                                if (!lower.endsWith('.txt')) return;
                                 final txt = await file.readAsString();
                                 if (!ctx.mounted) return;
                                 showDialog(
@@ -891,8 +1055,8 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                                     ),
                                     actions: [
                                       TextButton(
-                                        onPressed: () => _copyPersianText(txt),
-                                        child: const Text('کپی متن'),
+                                        onPressed: () => _copyPersianText(txt, forAva: true),
+                                        child: const Text('کپی برای آوا'),
                                       ),
                                       TextButton(
                                         onPressed: () => Navigator.pop(ctx),
@@ -1054,7 +1218,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       } catch (_) {
         setModalState(() {
           playerLoading = false;
-          playerError = 'امکان پخش این لینک یا فایل ویدیویی در شبکه فعلی وجود نداشت.';
+          playerError = 'امکان پخش این لینک یا فایل رسانه وجود نداشت.';
         });
       }
     }
@@ -1131,22 +1295,46 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                     TextField(
                       controller: urlController,
                       decoration: const InputDecoration(
-                        hintText: 'آدرس مستقیم .mp4 یا مسیر فایل ویدیویی روی گوشی...',
+                        hintText: 'آدرس .mp4 یا مسیر فایل ویدیو/صدای WAV روی گوشی...',
                         isDense: true,
                         border: OutlineInputBorder(),
                       ),
                     ),
                     const SizedBox(height: 8),
-                    ElevatedButton.icon(
-                      onPressed: () async {
-                        currentUrl = urlController.text.trim();
-                        isLocalFile = currentUrl.isNotEmpty && !currentUrl.startsWith('http');
-                        movie['video_url'] = currentUrl;
-                        movie['is_local'] = isLocalFile;
-                        await initVideoSource(currentUrl, isLocalFile, setModalState);
-                      },
-                      icon: const Icon(Icons.play_circle_outline),
-                      label: const Text('اعمال و پخش لینک / فایل'),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: () async {
+                              currentUrl = urlController.text.trim();
+                              isLocalFile = currentUrl.isNotEmpty && !currentUrl.startsWith('http');
+                              movie['video_url'] = currentUrl;
+                              movie['is_local'] = isLocalFile;
+                              await initVideoSource(currentUrl, isLocalFile, setModalState);
+                            },
+                            icon: const Icon(Icons.play_circle_outline),
+                            label: const Text('اعمال و پخش لینک'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () async {
+                              final picked = await _pickPhoneVideoPath(ctx, urlController.text);
+                              if (picked != null && picked.isNotEmpty) {
+                                urlController.text = picked;
+                                currentUrl = picked;
+                                isLocalFile = true;
+                                movie['video_url'] = currentUrl;
+                                movie['is_local'] = true;
+                                await initVideoSource(currentUrl, true, setModalState);
+                              }
+                            },
+                            icon: const Icon(Icons.folder_special),
+                            label: const Text('فایل ویدیویی گوشی'),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -1171,7 +1359,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                               setModalState(() {});
                             },
                             icon: Icon(isPlaying ? Icons.pause : Icons.play_arrow),
-                            label: Text(isPlaying ? 'توقف ویدیو' : 'پخش ویدیو'),
+                            label: Text(isPlaying ? 'توقف پخش' : 'پخش رسانه'),
                           ),
                         ElevatedButton.icon(
                           onPressed: generatingDialogue
@@ -1184,13 +1372,19 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                                 },
                           icon: const Icon(Icons.auto_awesome),
                           label: Text(
-                            generatingDialogue ? 'در حال ساخت...' : 'دیالوگ جدید با AI',
+                            generatingDialogue ? 'در حال ساخت...' : 'دیالوگ با AI',
                           ),
                         ),
                         ElevatedButton.icon(
-                          onPressed: () => _copyPersianText(dialogues.join('\n')),
-                          icon: const Icon(Icons.copy),
-                          label: const Text('کپی دیالوگ‌ها'),
+                          onPressed: () {
+                            final cleanDialogues = dialogues.map((d) {
+                              final s = d.toString();
+                              return s.contains(':') ? s.split(':').sublist(1).join(':').trim() : s;
+                            }).join('.\n');
+                            _copyPersianText(cleanDialogues, forAva: true);
+                          },
+                          icon: const Icon(Icons.record_voice_over),
+                          label: const Text('کپی کل برای آوا'),
                         ),
                       ],
                     ),
@@ -1223,11 +1417,18 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                                 children: [
                                   IconButton(
                                     icon: const Icon(Icons.volume_up),
+                                    tooltip: 'پخش صدا',
                                     onPressed: () => _speakLine(line),
                                   ),
                                   IconButton(
                                     icon: const Icon(Icons.copy),
-                                    onPressed: () => _copyPersianText(line),
+                                    tooltip: 'کپی برای آوا',
+                                    onPressed: () {
+                                      final clean = line.contains(':')
+                                          ? line.split(':').sublist(1).join(':').trim()
+                                          : line;
+                                      _copyPersianText(clean, forAva: true);
+                                    },
                                   ),
                                 ],
                               ),
@@ -1336,6 +1537,28 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       ),
       body: Column(
         children: [
+          if (_isAvaEngineActive)
+            Container(
+              width: double.infinity,
+              color: const Color(0xFF064E3B),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: const Text(
+                'موتور گفتار فارسی «آوا» متصل و آماده پخش آفلاین است.',
+                textDirection: TextDirection.rtl,
+                style: TextStyle(fontSize: 11.5, color: Color(0xFF6EE7B7)),
+              ),
+            )
+          else
+            Container(
+              width: double.infinity,
+              color: const Color(0xFF231D12),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: const Text(
+                'برای صدای مستقیم: در برنامه «آوا» دکمه «انتخاب آوا به عنوان موتور TalkBack» را بزنید.',
+                textDirection: TextDirection.rtl,
+                style: TextStyle(fontSize: 11.5, color: Color(0xFFFFD166)),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
             child: TextField(
