@@ -444,10 +444,9 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
 
     try {
       final extDirs = await getExternalStorageDirectories();
-      if (extDirs is List) {
-        for (final d in extDirs) {
-          if (d is Directory) candidateDirs.add(d.path);
-        }
+      final List safeDirs = extDirs == null ? [] : List.from(extDirs);
+      for (final d in safeDirs) {
+        if (d is Directory) candidateDirs.add(d.path);
       }
     } catch (_) {}
 
