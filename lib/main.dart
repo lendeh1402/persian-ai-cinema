@@ -70,7 +70,7 @@ class _ProMediaPlayerController {
     _subs.add(_player.stream.error.listen((err) {
       if (err.trim().isNotEmpty && hasMedia) {
         errorMessage =
-            'خطای پخش رسانه: مسیر فایل یا لینک مستقیم .mp4 را بررسی کنید.';
+            'پخش این منبع در حال حاضر در دسترس نیست؛ منبع دیگری انتخاب کنید.';
         _notify();
       }
     }));
@@ -130,7 +130,7 @@ class _ProMediaPlayerController {
           hasMedia = false;
           isPlaying = false;
           isLoading = false;
-          errorMessage = 'فایل در مسیر واردشده پیدا نشد.';
+          errorMessage = 'فایل موردنظر در مسیر واردشده پیدا نشد.';
           _notify();
           return;
         }
@@ -147,7 +147,8 @@ class _ProMediaPlayerController {
       hasMedia = false;
       isPlaying = false;
       isLoading = false;
-      errorMessage = 'امکان راه‌اندازی پخش‌کننده برای این منبع وجود نداشت.';
+      errorMessage =
+          'امکان پخش این منبع وجود ندارد؛ آدرس یا فایل دیگری را امتحان کنید.';
       _notify();
     }
   }
@@ -213,93 +214,6 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
 
   final List _fallbackMovies = [
     {
-      'title': 'Big Buck Bunny',
-      'category': 'فیلم',
-      'genre': 'انیمیشن متن‌باز • کمدی',
-      'accent': Color(0xFF047857),
-      'icon': Icons.pets,
-      'overview':
-          'انیمیشن کوتاه متن‌باز ساخت استودیوی بلندر درباره خرگوشی مهربان که در برابر شیطنت‌های سه سنجاب می‌ایستد.',
-      'poster_path': null,
-      'video_url':
-          'https://test-videos.co.uk/v1/mp4/bbb/source/Big_Buck_Bunny_1080_10s_1MB.mp4',
-      'is_local': false,
-      'dialogues': [
-        'راوی: روزی زیبا در جنگل آغاز می‌شود و همه چیز آرام به نظر می‌رسد.',
-        'خرگوش بزرگ: امروز قرار است از این روز زیبای بهاری لذت ببرم.',
-        'سنجاب‌ها: بیایید کمی شوخی و شیطنت راه بیندازیم!',
-      ],
-    },
-    {
-      'title': 'Tears of Steel',
-      'category': 'فیلم',
-      'genre': 'علمی‌تخیلی متن‌باز • اکشن',
-      'accent': Color(0xFF0369A1),
-      'icon': Icons.precision_manufacturing,
-      'overview':
-          'فیلم علمی‌تخیلی متن‌باز درباره گروهی از دانشمندان و مبارزان در آینده‌ای تحت سلطه ربات‌ها.',
-      'poster_path': null,
-      'video_url':
-          'https://test-videos.co.uk/v1/mp4/tos/source/Tears_of_Steel_1080_10s_1MB.mp4',
-      'is_local': false,
-      'dialogues': [
-        'تام: باید ماشین را دوباره روشن کنیم؛ این تنها راه نجات است.',
-        'سلیا: اگر زمان را از دست بدهیم، همه چیز تمام می‌شود.',
-        'تام: آماده باشید؛ لحظه سرنوشت‌ساز فرا رسیده است.',
-      ],
-    },
-    {
-      'title': 'Sintel',
-      'category': 'فیلم',
-      'genre': 'فانتزی متن‌باز • ماجراجویی',
-      'accent': Color(0xFF6D28D9),
-      'icon': Icons.auto_awesome,
-      'overview':
-          'فیلم کوتاه متن‌باز بنیاد بلندر درباره دختری جوان که در جستجوی اژدهای دوست‌داشتنی خود سفری پرمخاطره را آغاز می‌کند.',
-      'poster_path': null,
-      'video_url': '',
-      'is_local': false,
-      'dialogues': [
-        'سینتل: سال‌هاست به دنبال تو گشته‌ام؛ هر کجا که باشی پیدایت می‌کنم.',
-        'پیرمرد: بعضی سفرها برای پیدا کردن چیزی است که از اول در درون تو بوده است.',
-        'سینتل: این سفر فقط به خاطر دوستی ماست.',
-      ],
-    },
-    {
-      'title': 'Dexter',
-      'category': 'سریال',
-      'genre': 'جنایی • معمایی',
-      'accent': Color(0xFF7F1D1D),
-      'icon': Icons.bloodtype,
-      'overview':
-          'کارشناس تحلیل خون پلیس میامی که در زندگی مخفی خود قاتل زنجیره‌ای مجرمان فراری از قانون است.',
-      'poster_path': null,
-      'video_url': '',
-      'is_local': false,
-      'dialogues': [
-        'دکستر: شب‌ها وقتی شهر می‌خوابد، تاریکی واقعی من بیدار می‌شود.',
-        'دکستر: قانون همیشه قاتلان را مجازات نمی‌کند؛ من این کار را می‌کنم.',
-        'دبرا: دکستر، بعضی رازها خیلی سنگین‌تر از آنند که پنهان بمانند.',
-      ],
-    },
-    {
-      'title': 'Sherlock',
-      'category': 'سریال',
-      'genre': 'معمایی • کارآگاهی',
-      'accent': Color(0xFF1E3A8A),
-      'icon': Icons.search,
-      'overview':
-          'شرلوک هلمز و دکتر جان واتسون با هوش و دقت بی‌نظیر، پیچیده‌ترین پرونده‌های جنایی لندن مدرن را حل می‌کنند.',
-      'poster_path': null,
-      'video_url': '',
-      'is_local': false,
-      'dialogues': [
-        'شرلوک: تو می‌بینی، اما مشاهده نمی‌کنی؛ تفاوت این دو بسیار زیاد است.',
-        'واتسون: وقتی غیرممکن‌ها را کنار بگذاری، هرچه بماند حقیقت است.',
-        'شرلوک: بازی دوباره شروع شده؛ اطلاعات بده.',
-      ],
-    },
-    {
       'title': 'The Dark Knight',
       'category': 'فیلم',
       'genre': 'اکشن • جنایی',
@@ -314,40 +228,6 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         'جوکر: چرا این‌قدر جدی هستی؟',
         'بتمن: قهرمان‌ها می‌توانند حتی به قیمت از دست دادن همه چیز، انتخاب درستی بکنند.',
         'گوردون: او نگهبان خاموش و شوالیه تاریکی است.',
-      ],
-    },
-    {
-      'title': 'Peaky Blinders',
-      'category': 'سریال',
-      'genre': 'درام • تاریخی',
-      'accent': Color(0xFF78350F),
-      'icon': Icons.workspace_premium,
-      'overview':
-          'خانواده شلبی در بیرمنگام پس از جنگ جهانی اول برای گسترش نفوذ و قدرت خود تلاش می‌کنند.',
-      'poster_path': null,
-      'video_url': '',
-      'is_local': false,
-      'dialogues': [
-        'تامی: من همیشه برنامه‌ای دارم؛ فقط باید زمانش برسد.',
-        'پالی: در این خانواده، وفاداری از هر چیز دیگری مهم‌تر است.',
-        'آرتور: ما به این شهر تعلق داریم، چه بخواهند چه نخواهند.',
-      ],
-    },
-    {
-      'title': 'Arrow',
-      'category': 'سریال',
-      'genre': 'اکشن • ماجراجویی',
-      'accent': Color(0xFF065F46),
-      'icon': Icons.gps_fixed,
-      'overview':
-          'الیور کوئین پس از پنج سال بقا در جزیره‌ای دورافتاده، به استار سیتی بازمی‌گردد تا با کمان و مهارت‌های رزمی عدالت را اجرا کند.',
-      'poster_path': null,
-      'video_url': '',
-      'is_local': false,
-      'dialogues': [
-        'الیور: پنج سال در جهنم زنده ماندم تا امروز برگردم.',
-        'الیور: این شهر در تاریکی فرو رفته و کسی باید جلوی آن را بگیرد.',
-        'دیگل: پس آماده باش؛ ما از امشب شروع می‌کنیم.',
       ],
     },
     {
@@ -368,40 +248,6 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       ],
     },
     {
-      'title': 'Breaking Bad',
-      'category': 'سریال',
-      'genre': 'درام • جنایی',
-      'accent': Color(0xFF14532D),
-      'icon': Icons.science,
-      'overview':
-          'معلم شیمی پس از تشخیص بیماری، برای تامین آینده خانواده‌اش وارد دنیای پرخطر تولید مواد می‌شود.',
-      'poster_path': null,
-      'video_url': '',
-      'is_local': false,
-      'dialogues': [
-        'والتر: من در خطر نیستم اسکایلر؛ من کسی هستم که در را می‌زند.',
-        'جسی: یعنی ما الان دقیقاً داریم چیکار می‌کنیم؟',
-        'والتر: داریم قوانین بازی را عوض می‌کنیم.',
-      ],
-    },
-    {
-      'title': 'Squid Game',
-      'category': 'سریال',
-      'genre': 'بقا • مهیج',
-      'accent': Color(0xFF9D174D),
-      'icon': Icons.change_history,
-      'overview':
-          'صدها فرد بدهکار برای برنده شدن جایزه بزرگ وارد بازی‌های مرگبار و نوستالژیک کودکان می‌شوند.',
-      'poster_path': null,
-      'video_url': '',
-      'is_local': false,
-      'dialogues': [
-        'مجری: بازی اول شروع شد؛ فقط کافی است در لحظه مناسب حرکت نکنید.',
-        'گی‌هون: ما که فقط برای یک بازی ساده آمده بودیم!',
-        'بازیکن: هیچ راه برگشتی وجود ندارد.',
-      ],
-    },
-    {
       'title': 'Interstellar',
       'category': 'فیلم',
       'genre': 'علمی‌تخیلی • درام',
@@ -419,37 +265,88 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       ],
     },
     {
-      'title': 'Daredevil',
+      'title': 'Breaking Bad',
       'category': 'سریال',
-      'genre': 'اکشن • جنایی',
-      'accent': Color(0xFF991B1B),
-      'icon': Icons.hearing,
+      'genre': 'درام • جنایی',
+      'accent': Color(0xFF14532D),
+      'icon': Icons.science,
       'overview':
-          'وکیل نابینای روزها و مبارز نقاب‌دار شب‌ها، در محله هلز کیچن با جرم و فساد می‌جنگد.',
+          'معلم شیمی پس از تشخیص بیماری، برای تامین آینده خانواده‌اش وارد دنیای پرخطر تولید مواد می‌شود.',
       'poster_path': null,
       'video_url': '',
       'is_local': false,
       'dialogues': [
-        'مت: من قاضی نیستم، اما در این شهر کسی نباید از قانون فرار کند.',
-        'فوگی: تو واقعاً فکر می‌کنی با این ضربه‌ها همه چیز درست می‌شود؟',
-        'مت: اگر من نایستم، هیچ‌کس نمی‌ایستد.',
+        'والتر: من در خطر نیستم اسکایلر؛ من کسی هستم که در را می‌زند.',
+        'جسی: یعنی ما الان دقیقاً داریم چیکار می‌کنیم؟',
+        'والتر: داریم قوانین بازی را عوض می‌کنیم.',
       ],
     },
     {
-      'title': 'Mr. Robot',
+      'title': 'Sherlock',
       'category': 'سریال',
-      'genre': 'مهیج • سایبری',
-      'accent': Color(0xFF334155),
-      'icon': Icons.terminal,
+      'genre': 'معمایی • کارآگاهی',
+      'accent': Color(0xFF1E3A8A),
+      'icon': Icons.search,
       'overview':
-          'مهندس امنیت سایبری که در روز کارمند امنیتی است و شب‌ها به عنوان هکر زیرزمینی علیه شرکت‌های بزرگ می‌جنگد.',
+          'شرلوک هلمز و دکتر جان واتسون با هوش و دقت بی‌نظیر، پیچیده‌ترین پرونده‌های جنایی لندن مدرن را حل می‌کنند.',
       'poster_path': null,
       'video_url': '',
       'is_local': false,
       'dialogues': [
-        'الیوت: سلام دوست من؛ آیا واقعاً می‌خواهی حقیقت را بدانی؟',
-        'مستر ربات: کنترل یک توهم است؛ ما فقط می‌توانیم کدها را عوض کنیم.',
-        'دارلین: اگر قرار است سیستم را بزنیم، باید بی‌رحم و دقیق باشیم.',
+        'شرلوک: تو می‌بینی، اما مشاهده نمی‌کنی؛ تفاوت این دو بسیار زیاد است.',
+        'واتسون: وقتی غیرممکن‌ها را کنار بگذاری، هرچه بماند حقیقت است.',
+        'شرلوک: بازی دوباره شروع شده؛ اطلاعات بده.',
+      ],
+    },
+    {
+      'title': 'Peaky Blinders',
+      'category': 'سریال',
+      'genre': 'درام • تاریخی',
+      'accent': Color(0xFF78350F),
+      'icon': Icons.workspace_premium,
+      'overview':
+          'خانواده شلبی در بیرمنگام پس از جنگ جهانی اول برای گسترش نفوذ و قدرت خود تلاش می‌کنند.',
+      'poster_path': null,
+      'video_url': '',
+      'is_local': false,
+      'dialogues': [
+        'تامی: من همیشه برنامه‌ای دارم؛ فقط باید زمانش برسد.',
+        'پالی: در این خانواده، وفاداری از هر چیز دیگری مهم‌تر است.',
+        'آرتور: ما به این شهر تعلق داریم، چه بخواهند چه نخواهند.',
+      ],
+    },
+    {
+      'title': 'Dexter',
+      'category': 'سریال',
+      'genre': 'جنایی • معمایی',
+      'accent': Color(0xFF7F1D1D),
+      'icon': Icons.bloodtype,
+      'overview':
+          'کارشناس تحلیل خون پلیس میامی که در زندگی مخفی خود قاتل زنجیره‌ای مجرمان فراری از قانون است.',
+      'poster_path': null,
+      'video_url': '',
+      'is_local': false,
+      'dialogues': [
+        'دکستر: شب‌ها وقتی شهر می‌خوابد، تاریکی واقعی من بیدار می‌شود.',
+        'دکستر: قانون همیشه قاتلان را مجازات نمی‌کند؛ من این کار را می‌کنم.',
+        'دبرا: دکستر، بعضی رازها خیلی سنگین‌تر از آنند که پنهان بمانند.',
+      ],
+    },
+    {
+      'title': 'Arrow',
+      'category': 'سریال',
+      'genre': 'اکشن • ماجراجویی',
+      'accent': Color(0xFF065F46),
+      'icon': Icons.gps_fixed,
+      'overview':
+          'الیور کوئین پس از پنج سال بقا در جزیره‌ای دورافتاده، به استار سیتی بازمی‌گردد تا با کمان و مهارت‌های رزمی عدالت را اجرا کند.',
+      'poster_path': null,
+      'video_url': '',
+      'is_local': false,
+      'dialogues': [
+        'الیور: پنج سال در جهنم زنده ماندم تا امروز برگردم.',
+        'الیور: این شهر در تاریکی فرو رفته و کسی باید جلوی آن را بگیرد.',
+        'دیگل: پس آماده باش؛ ما از امشب شروع می‌کنیم.',
       ],
     },
     {
@@ -470,23 +367,6 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       ],
     },
     {
-      'title': 'The Witcher',
-      'category': 'سریال',
-      'genre': 'فانتزی • اکشن',
-      'accent': Color(0xFF4C1D95),
-      'icon': Icons.auto_fix_high,
-      'overview':
-          'گرالت از ریویا، شکارچی هیولاهای جهش‌یافته، در دنیایی پر از جادو، سیاست و موجودات خطرناک سرنوشت خود را دنبال می‌کند.',
-      'poster_path': null,
-      'video_url': '',
-      'is_local': false,
-      'dialogues': [
-        'گرالت: شر همان شر است؛ چه بزرگ باشد، چه کوچک، چه کمتر.',
-        'ینیفر: قدرت بهایی دارد که همه حاضر به پرداختنش نیستند.',
-        'سیری: من دیگر نمی‌خواهم فرار کنم؛ می‌خواهم یاد بگیرم.',
-      ],
-    },
-    {
       'title': 'Dune: Part Two',
       'category': 'فیلم',
       'genre': 'علمی‌تخیلی • حماسی',
@@ -501,40 +381,6 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         'پل: من به دنبال قدرت نیستم؛ فقط می‌خواهم مردمم زنده بمانند.',
         'چانی: صحرا همه چیز را پس می‌گیرد، مگر اینکه بلد باشی در آن بمانی.',
         'استیلگار: نشانه‌ها روشن است؛ او همان است.',
-      ],
-    },
-    {
-      'title': 'Better Call Saul',
-      'category': 'سریال',
-      'genre': 'درام • حقوقی',
-      'accent': Color(0xFFA16207),
-      'icon': Icons.gavel,
-      'overview':
-          'تحول تدریجی جیمی مک‌گیل، وکیل کم‌درآمد و پرانرژی، به سول گودمن در دنیای پرمخاطره جرم و قانون.',
-      'poster_path': null,
-      'video_url': '',
-      'is_local': false,
-      'dialogues': [
-        'جیمی: اگر قانون درت نمی‌دهد، باید راه خودش را پیدا کنی.',
-        'مایک: وقتی وارد این بازی می‌شوی، دیگر راه برگشتی نیست.',
-        'کیم: ما دقیقاً می‌دانستیم داریم چه کاری می‌کنیم.',
-      ],
-    },
-    {
-      'title': 'John Wick',
-      'category': 'فیلم',
-      'genre': 'اکشن • مهیج',
-      'accent': Color(0xFF1F2937),
-      'icon': Icons.local_fire_department,
-      'overview':
-          'قاتل حرفه‌ای بازنشسته پس از تعرض به زندگی آرامش، بار دیگر به دنیای زیرزمینی آدمکش‌ها بازمی‌گردد.',
-      'poster_path': null,
-      'video_url': '',
-      'is_local': false,
-      'dialogues': [
-        'جان: فقط می‌خواستم در آرامش زندگی کنم.',
-        'وینستون: قوانین اینجا ساده است؛ تا وقتی که زیر پا گذاشته شوند.',
-        'جان: هر کسی که این کار را کرده، بهایش را می‌دهد.',
       ],
     },
   ];
@@ -603,21 +449,17 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     } catch (_) {}
   }
 
-  Future<String?> _askLocalPathDialog(
+  Future<String?> _askSourceDialog(
     BuildContext context,
-    String initialPath,
+    String initialSource,
   ) async {
-    final controller = TextEditingController(
-      text: initialPath.isNotEmpty
-          ? initialPath
-          : '/storage/emulated/0/Download/',
-    );
+    final controller = TextEditingController(text: initialSource);
     return showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF1A1A24),
         title: const Text(
-          'مسیر فایل ویدیو یا صوت روی گوشی',
+          'انتخاب منبع پخش (لینک یا فایل گوشی)',
           textDirection: TextDirection.rtl,
           style: TextStyle(fontSize: 16),
         ),
@@ -628,7 +470,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
             TextField(
               controller: controller,
               decoration: const InputDecoration(
-                hintText: '/storage/emulated/0/Download/movie.mp4',
+                hintText: 'مسیر فایل روی گوشی یا آدرس مستقیم پخش...',
                 border: OutlineInputBorder(),
               ),
             ),
@@ -637,14 +479,13 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
               spacing: 6,
               children: [
                 ActionChip(
-                  label: const Text('Download'),
+                  label: const Text('پوشه Download'),
                   onPressed: () =>
                       controller.text = '/storage/emulated/0/Download/',
                 ),
                 ActionChip(
-                  label: const Text('Movies'),
-                  onPressed: () =>
-                      controller.text = '/storage/emulated/0/Movies/',
+                  label: const Text('پاک کردن'),
+                  onPressed: () => controller.clear(),
                 ),
               ],
             ),
@@ -653,119 +494,15 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('انصراف'),
+            child: const Text('بستن'),
           ),
           ElevatedButton(
-            onPressed: () {
-              final v = controller.text.trim();
-              Navigator.pop(ctx, v.isEmpty ? null : v);
-            },
-            child: const Text('پخش فایل'),
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            child: const Text('تایید'),
           ),
         ],
       ),
     );
-  }
-
-  Future<void> _loadArchiveMovies() async {
-    setState(() => _isLoading = true);
-    try {
-      final searchUri = Uri.parse(
-        'https://archive.org/advancedsearch.php?q=mediatype:(movies)+AND+format:(MPEG4)&fl[]=identifier,title,description&rows=10&page=1&output=json',
-      );
-      final res = await http.get(searchUri).timeout(const Duration(seconds: 10));
-      if (res.statusCode == 200) {
-        final decoded = json.decode(res.body);
-        final docs = decoded['response']?['docs'];
-        final List archiveItems = [];
-
-        if (docs is List) {
-          for (final doc in docs) {
-            if (doc is Map && doc['identifier'] != null) {
-              final id = doc['identifier'].toString();
-              final title = (doc['title'] ?? id).toString();
-              final rawDesc = doc['description'];
-              final desc = (rawDesc is String && rawDesc.isNotEmpty)
-                  ? rawDesc.replaceAll(RegExp(r'<[^>]*>'), '').trim()
-                  : 'فیلم آزاد از آرشیو اینترنت آماده پخش مستقیم.';
-              final shortDesc =
-                  desc.length > 180 ? '${desc.substring(0, 180)}...' : desc;
-
-              String mp4Url = '';
-              try {
-                final metaRes = await http
-                    .get(Uri.parse('https://archive.org/metadata/$id/files'))
-                    .timeout(const Duration(seconds: 6));
-                if (metaRes.statusCode == 200) {
-                  final metaJson = json.decode(metaRes.body);
-                  final files = metaJson['result'];
-                  if (files is List) {
-                    for (final f in files) {
-                      if (f is Map) {
-                        final fname = (f['name'] ?? '').toString();
-                        if (fname.toLowerCase().endsWith('.mp4')) {
-                          mp4Url =
-                              'https://archive.org/download/$id/${Uri.encodeComponent(fname)}';
-                          break;
-                        }
-                      }
-                    }
-                  }
-                }
-              } catch (_) {}
-
-              if (mp4Url.isNotEmpty) {
-                archiveItems.add({
-                  'title': title,
-                  'category': 'فیلم',
-                  'genre': 'آرشیو آزاد • پخش مستقیم',
-                  'accent': const Color(0xFF0F766E),
-                  'icon': Icons.cloud_done,
-                  'overview': shortDesc,
-                  'poster_path': null,
-                  'video_url': mp4Url,
-                  'is_local': false,
-                  'dialogues': [
-                    'دوبله فارسی: این اثر از آرشیو آزاد برای پخش مستقیم آماده شده است.',
-                    shortDesc,
-                  ],
-                });
-              }
-            }
-          }
-        }
-
-        if (archiveItems.isNotEmpty) {
-          setState(() {
-            _movies = [...archiveItems, ..._fallbackMovies];
-            _isLoading = false;
-          });
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  '${archiveItems.length} فیلم رایگان از آرشیو اضافه شد.',
-                  textDirection: TextDirection.rtl,
-                ),
-              ),
-            );
-          }
-          return;
-        }
-      }
-    } catch (_) {}
-
-    setState(() => _isLoading = false);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'آرشیو در دسترس نبود؛ از فیلم‌های آماده یا فایل گوشی استفاده کنید.',
-            textDirection: TextDirection.rtl,
-          ),
-        ),
-      );
-    }
   }
 
   Future<void> _loadMovies() async {
@@ -777,7 +514,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
               'https://api.themoviedb.org/3/trending/all/week?api_key=$tmdbApiKey&language=fa-IR',
             ),
           )
-          .timeout(const Duration(seconds: 5));
+          .timeout(const Duration(seconds: 6));
 
       if (res.statusCode == 200) {
         final decoded = json.decode(res.body);
@@ -791,7 +528,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                   (item['title'] ?? item['name'] ?? 'بدون عنوان').toString();
               final summary = (ov is String && ov.isNotEmpty)
                   ? ov
-                  : 'خلاصه داستان این اثر برای دوبله فارسی آماده است.';
+                  : 'خلاصه داستان این اثر برای تماشا و دوبله آماده است.';
               final cat = item['media_type'] == 'tv' ? 'سریال' : 'فیلم';
               parsed.add({
                 'title': title,
@@ -805,7 +542,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                 'is_local': false,
                 'dialogues': [
                   summary,
-                  'نسخه دوبله فارسی برای $title آماده خواندن است.',
+                  'دیالوگ فارسی برای $title آماده پخش است.',
                 ],
               });
             }
@@ -814,7 +551,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
 
         setState(() {
           _movies = parsed.isNotEmpty
-              ? [..._fallbackMovies, ...parsed]
+              ? [...parsed, ..._fallbackMovies]
               : [..._fallbackMovies];
           _isLoading = false;
         });
@@ -955,11 +692,11 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         SnackBar(
           content: Text(
             forAva
-                ? 'متن کپی شد! برنامه «آوا» را باز کرده و روی «چسباندن از کلیپ‌بورد» بزنید.'
+                ? 'متن کپی شد! در برنامه «آوا» روی «چسباندن از کلیپ‌بورد» بزنید.'
                 : 'متن فارسی کپی شد.',
             textDirection: TextDirection.rtl,
           ),
-          duration: const Duration(seconds: 4),
+          duration: const Duration(seconds: 3),
         ),
       );
     }
@@ -1003,7 +740,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
             content: Text(
               _isAvaEngineActive
                   ? 'در حال پخش با موتور فارسی آوا: $textToDisplay'
-                  : 'ارسال به موتور صوتی گوشی (در تنظیمات «آوا» را روی TalkBack فعال کنید).',
+                  : 'ارسال به موتور صوتی گوشی انجام شد.',
               textDirection: TextDirection.rtl,
             ),
           ),
@@ -1040,7 +777,6 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       'راوی ($title): ردپای حقیقت درست در همان جایی پنهان شده که هیچ‌کس نگاه نمی‌کند.',
       'شخصیت اصلی ($title): وقت آن رسیده که بدون ترس روبه‌روی حقیقت بایستیم.',
       'همراه ($title): اگر این قدم را برداریم، دیگر راه برگشتی باقی نمی‌ماند.',
-      'فرمانده ($title): با دقت گوش بده؛ هر جزئیاتی می‌تواند سرنوشت ما را عوض کند.',
     ];
     return templates[_dialogueCounter % templates.length];
   }
@@ -1056,13 +792,12 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     if (q.contains('arrow') || q.contains('اکشن') || q.contains('جان ویک')) {
       return 'پیشنهادهای مشابه اکشن:\n'
           '1. The Dark Knight — اکشن و جنایی.\n'
-          '2. John Wick — اکشن و مهیج.\n'
-          '3. Tears of Steel — علمی‌تخیلی و اکشن.';
+          '2. John Wick — اکشن و مهیج.';
     }
     return 'پیشنهاد فیلم و سریال:\n'
-        '1. Big Buck Bunny — انیمیشن متن‌باز آماده پخش.\n'
-        '2. Tears of Steel — علمی‌تخیلی و اکشن.\n'
-        '3. Interstellar — علمی‌تخیلی و درام.';
+        '1. Interstellar — علمی‌تخیلی و درام.\n'
+        '2. Inception — علمی‌تخیلی و مهیج.\n'
+        '3. Breaking Bad — درام و جنایی.';
   }
 
   Future<void> _openSavedFilesSheet() async {
@@ -1084,7 +819,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'فایل‌های دوبله، صدا (WAV) و پوستر (${entries.length})',
+                    'فایل‌های ذخیره‌شده (${entries.length})',
                     textDirection: TextDirection.rtl,
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                   ),
@@ -1093,7 +828,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 20),
                       child: Text(
-                        'هنوز فایلی ذخیره نشده است. روی آیکون ذخیره هر فیلم یا سریال بزنید.',
+                        'هنوز فایلی ذخیره نشده است.',
                         textDirection: TextDirection.rtl,
                         textAlign: TextAlign.center,
                       ),
@@ -1117,25 +852,12 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                           return Card(
                             color: const Color(0xFF21212D),
                             child: ListTile(
-                              leading: isImage
-                                  ? ClipRRect(
-                                      borderRadius: BorderRadius.circular(6),
-                                      child: Image.file(
-                                        file,
-                                        width: 42,
-                                        height: 58,
-                                        fit: BoxFit.cover,
-                                      ),
-                                    )
-                                  : Icon(
-                                      lower.endsWith('.wav') ||
-                                              lower.endsWith('.mp3')
-                                          ? Icons.audiotrack
-                                          : (isMedia
-                                              ? Icons.movie
-                                              : Icons.description),
-                                      color: const Color(0xFFFFB703),
-                                    ),
+                              leading: Icon(
+                                isImage
+                                    ? Icons.image
+                                    : (isMedia ? Icons.movie : Icons.description),
+                                color: const Color(0xFFFFB703),
+                              ),
                               title: Text(name),
                               subtitle: Text(
                                 file.path,
@@ -1161,58 +883,13 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                                   await _openPlayerSheet({
                                     'title': name,
                                     'category': 'فیلم',
-                                    'genre': 'فایل رسانه محلی',
-                                    'overview':
-                                        'پخش فایل ویدیویی یا صوتی (WAV/MP3) ذخیره‌شده.',
+                                    'genre': 'فایل ذخیره‌شده',
+                                    'overview': 'پخش فایل ذخیره‌شده.',
                                     'video_url': file.path,
                                     'is_local': true,
-                                    'dialogues': ['پخش فایل محلی: $name'],
+                                    'dialogues': ['پخش فایل: $name'],
                                   });
-                                  return;
                                 }
-                                if (isImage) {
-                                  if (!ctx.mounted) return;
-                                  showDialog(
-                                    context: ctx,
-                                    builder: (_) => AlertDialog(
-                                      title: Text(name),
-                                      content: Image.file(file),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () => Navigator.pop(ctx),
-                                          child: const Text('بستن'),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                  return;
-                                }
-                                if (!lower.endsWith('.txt')) return;
-                                final txt = await file.readAsString();
-                                if (!ctx.mounted) return;
-                                showDialog(
-                                  context: ctx,
-                                  builder: (_) => AlertDialog(
-                                    title: Text(name),
-                                    content: SingleChildScrollView(
-                                      child: SelectableText(
-                                        txt,
-                                        textDirection: TextDirection.rtl,
-                                      ),
-                                    ),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () =>
-                                            _copyPersianText(txt, forAva: true),
-                                        child: const Text('کپی برای آوا'),
-                                      ),
-                                      TextButton(
-                                        onPressed: () => Navigator.pop(ctx),
-                                        child: const Text('بستن'),
-                                      ),
-                                    ],
-                                  ),
-                                );
                               },
                             ),
                           );
@@ -1281,7 +958,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'انتخاب هوشمند فیلم و سریال با AI',
+                    'پیشنهاد هوشمند فیلم و سریال',
                     textDirection: TextDirection.rtl,
                     style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                   ),
@@ -1290,7 +967,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                     controller: controller,
                     textDirection: TextDirection.rtl,
                     decoration: const InputDecoration(
-                      hintText: 'مثلاً: dexter یا سریال جنایی...',
+                      hintText: 'ژانر یا نام فیلم/سریال موردنظرتان را بنویسید...',
                       border: OutlineInputBorder(),
                     ),
                   ),
@@ -1320,7 +997,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
   }
 
   Future<void> _openPlayerSheet(Map movie) async {
-    final title = (movie['title'] ?? 'پخش ویدیو').toString();
+    final title = (movie['title'] ?? 'فیلم و سریال').toString();
     final genre = (movie['genre'] ?? movie['category'] ?? '').toString();
     final overview = (movie['overview'] ?? '').toString();
     String currentUrl = (movie['video_url'] ?? '').toString().trim();
@@ -1330,14 +1007,12 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       movie['dialogues'] = [];
     }
     final List dialogues = movie['dialogues'] as List;
-    final urlController = TextEditingController(text: currentUrl);
     final player = _ProMediaPlayerController();
 
     bool generatingDialogue = false;
 
     if (!mounted) {
       await player.dispose();
-      urlController.dispose();
       return;
     }
 
@@ -1447,7 +1122,6 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                         children: [
                           IconButton(
                             icon: const Icon(Icons.replay_10),
-                            tooltip: '۱۰ ثانیه عقب',
                             onPressed: () => player.seekBy(-10),
                           ),
                           const SizedBox(width: 8),
@@ -1459,13 +1133,12 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                                   : Icons.play_arrow,
                             ),
                             label: Text(
-                              player.isPlaying ? 'توقف پخش' : 'پخش رسانه',
+                              player.isPlaying ? 'توقف پخش' : 'پخش',
                             ),
                           ),
                           const SizedBox(width: 8),
                           IconButton(
                             icon: const Icon(Icons.forward_10),
-                            tooltip: '۱۰ ثانیه جلو',
                             onPressed: () => player.seekBy(10),
                           ),
                         ],
@@ -1483,57 +1156,27 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                       ),
                     ],
                     const SizedBox(height: 8),
-                    TextField(
-                      controller: urlController,
-                      decoration: const InputDecoration(
-                        hintText:
-                            'آدرس مستقیم .mp4 یا مسیر فایل ویدیو/صوت روی گوشی...',
-                        isDense: true,
-                        border: OutlineInputBorder(),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final picked = await _askSourceDialog(ctx, currentUrl);
+                        if (picked != null) {
+                          currentUrl = picked;
+                          isLocalFile = currentUrl.isNotEmpty &&
+                              !currentUrl.startsWith('http');
+                          movie['video_url'] = currentUrl;
+                          movie['is_local'] = isLocalFile;
+                          await player.openSource(
+                            currentUrl,
+                            isLocal: isLocalFile,
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.play_circle_outline),
+                      label: Text(
+                        currentUrl.isEmpty
+                            ? 'تنظیم منبع پخش'
+                            : 'تغییر منبع پخش',
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: ElevatedButton.icon(
-                            onPressed: () async {
-                              currentUrl = urlController.text.trim();
-                              isLocalFile = currentUrl.isNotEmpty &&
-                                  !currentUrl.startsWith('http');
-                              movie['video_url'] = currentUrl;
-                              movie['is_local'] = isLocalFile;
-                              await player.openSource(
-                                currentUrl,
-                                isLocal: isLocalFile,
-                              );
-                            },
-                            icon: const Icon(Icons.play_circle_outline),
-                            label: const Text('اعمال و پخش لینک'),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () async {
-                              final picked = await _askLocalPathDialog(
-                                ctx,
-                                urlController.text,
-                              );
-                              if (picked != null && picked.isNotEmpty) {
-                                urlController.text = picked;
-                                currentUrl = picked;
-                                isLocalFile = true;
-                                movie['video_url'] = currentUrl;
-                                movie['is_local'] = true;
-                                await player.openSource(picked, isLocal: true);
-                              }
-                            },
-                            icon: const Icon(Icons.folder_open),
-                            label: const Text('فایل ویدیویی گوشی'),
-                          ),
-                        ),
-                      ],
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -1561,7 +1204,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                           label: Text(
                             generatingDialogue
                                 ? 'در حال ساخت...'
-                                : 'دیالوگ با AI',
+                                : 'دیالوگ جدید',
                           ),
                         ),
                         ElevatedButton.icon(
@@ -1575,13 +1218,13 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                             _copyPersianText(cleanDialogues, forAva: true);
                           },
                           icon: const Icon(Icons.record_voice_over),
-                          label: const Text('کپی کل برای آوا'),
+                          label: const Text('کپی برای آوا'),
                         ),
                       ],
                     ),
                     const SizedBox(height: 10),
                     const Text(
-                      'متن دیالوگ‌های دوبله فارسی:',
+                      'دیالوگ‌ها:',
                       textDirection: TextDirection.rtl,
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
@@ -1608,12 +1251,10 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                                 children: [
                                   IconButton(
                                     icon: const Icon(Icons.volume_up),
-                                    tooltip: 'پخش صدا',
                                     onPressed: () => _speakLine(line),
                                   ),
                                   IconButton(
                                     icon: const Icon(Icons.copy),
-                                    tooltip: 'کپی برای آوا',
                                     onPressed: () {
                                       final clean = line.contains(':')
                                           ? line
@@ -1641,7 +1282,6 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       },
     );
 
-    urlController.dispose();
     try {
       await _tts.stop();
     } catch (_) {}
@@ -1663,7 +1303,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         await Dio().download(videoUrl, path);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('ویدیو و پوستر ذخیره شدند: $path')),
+            SnackBar(content: Text('فایل ذخیره شد: $path')),
           );
         }
         return;
@@ -1672,20 +1312,20 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       final dialogues =
           (movie['dialogues'] is List) ? (movie['dialogues'] as List) : [];
       final content =
-          'عنوان: ${movie['title']}\nژانر: ${movie['genre'] ?? movie['category'] ?? ''}\n\nخلاصه: ${movie['overview']}\n\nدیالوگ‌های دوبله فارسی:\n${dialogues.join('\n')}';
+          'عنوان: ${movie['title']}\nژانر: ${movie['genre'] ?? movie['category'] ?? ''}\n\nخلاصه: ${movie['overview']}\n\nدیالوگ‌ها:\n${dialogues.join('\n')}';
       final txtPath = '${dir.path}/${safeTitle}_dub.txt';
       final file = File(txtPath);
       await file.writeAsString(content);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('متن دوبله و پوستر ذخیره شدند: $txtPath')),
+          SnackBar(content: Text('اطلاعات و پوستر ذخیره شد: $txtPath')),
         );
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('خطا در ذخیره فایل در حافظه برنامه')),
+          const SnackBar(content: Text('خطا در ذخیره فایل')),
         );
       }
     }
@@ -1712,13 +1352,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         title: const Text('سینمای دوبله AI'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.video_library),
-            tooltip: 'فیلم‌های رایگان آرشیو',
-            onPressed: _loadArchiveMovies,
-          ),
-          IconButton(
             icon: const Icon(Icons.folder_open),
-            tooltip: 'فایل‌های ذخیره‌شده',
             onPressed: _openSavedFilesSheet,
           ),
           IconButton(
@@ -1733,28 +1367,6 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       ),
       body: Column(
         children: [
-          if (_isAvaEngineActive)
-            Container(
-              width: double.infinity,
-              color: const Color(0xFF064E3B),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: const Text(
-                'موتور گفتار فارسی «آوا» متصل و آماده پخش آفلاین است.',
-                textDirection: TextDirection.rtl,
-                style: TextStyle(fontSize: 11.5, color: Color(0xFF6EE7B7)),
-              ),
-            )
-          else
-            Container(
-              width: double.infinity,
-              color: const Color(0xFF231D12),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: const Text(
-                'برای صدای مستقیم: در برنامه «آوا» دکمه «انتخاب آوا به عنوان موتور TalkBack» را بزنید.',
-                textDirection: TextDirection.rtl,
-                style: TextStyle(fontSize: 11.5, color: Color(0xFFFFD166)),
-              ),
-            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
             child: TextField(
@@ -1860,7 +1472,6 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                                                 ? const Color(0xFFE50914)
                                                 : null,
                                           ),
-                                          tooltip: 'علاقه‌مندی',
                                           onPressed: () =>
                                               _toggleFavorite(title),
                                         ),
@@ -1869,7 +1480,6 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                                             Icons.download,
                                             size: 20,
                                           ),
-                                          tooltip: 'ذخیره دوبله و پوستر',
                                           onPressed: () =>
                                               _downloadOrSaveScript(movie),
                                         ),
