@@ -47,11 +47,12 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
   final FlutterTts _tts = FlutterTts();
   final TextEditingController _searchController = TextEditingController();
 
+  VideoPlayerController? _ttsAudioPlayer;
   List _movies = [];
   bool _isLoading = true;
   String _selectedCategory = 'همه';
-  String _activeTtsLang = 'en-US';
-  bool _hasPersianVoice = false;
+  bool _hasPersianLocalVoice = false;
+  String _fallbackLang = 'en-US';
 
   final List _fallbackMovies = [
     {
@@ -64,6 +65,8 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         'دکستر: شب‌ها وقتی شهر می‌خوابد، تاریکی واقعی من بیدار می‌شود.',
         'دکستر: قانون همیشه قاتلان را مجازات نمی‌کند؛ من این کار را می‌کنم.',
         'دبرا: دکستر، بعضی رازها خیلی سنگین‌تر از آنند که پنهان بمانند.',
+        'دکستر: من هیچ احساسی ندارم، جز نیاز به کنترل کردن تاریکی درونم.',
+        'هری: قانون اول را فراموش نکن؛ هیچ‌وقت گیر نیفت.',
       ],
     },
     {
@@ -76,6 +79,8 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         'شرلوک: تو می‌بینی، اما مشاهده نمی‌کنی؛ تفاوت این دو بسیار زیاد است.',
         'واتسون: وقتی غیرممکن‌ها را کنار بگذاری، هرچه بماند حقیقت است.',
         'شرلوک: بازی دوباره شروع شده؛ اطلاعات بده.',
+        'موریارتی: من همه چیز را می‌بینم؛ حتی وقتی فکر می‌کنی پنهانی.',
+        'شرلوک: کسالت برای ذهن من مثل سم است.',
       ],
     },
     {
@@ -88,6 +93,8 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         'الیور: پنج سال در جهنم زنده ماندم تا امروز برگردم.',
         'الیور: این شهر در تاریکی فرو رفته و کسی باید جلوی آن را بگیرد.',
         'دیگل: پس آماده باش؛ ما از امشب شروع می‌کنیم.',
+        'فلیسیتی: اگر سیستم امنیت را دور بزنم، فقط چند ثانیه وقت داریم.',
+        'الیور: تو نام این افراد را در دفترچه پدرم دیده‌ای.',
       ],
     },
     {
@@ -100,6 +107,8 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         'کاب: یک ایده مثل ویروس است؛ مقاوم، مسری و بسیار دشوار برای ریشه‌کن شدن در ذهن.',
         'آریادنه: اگر رویا فرو بریزد چه اتفاقی می‌افتد؟',
         'کاب: ذهن قربانی به شدت واکنش نشان می‌دهد.',
+        'آرتور: در رویا هیچ‌وقت کلیدی را فراموش نکن؛ ممکن است نجاتت دهد.',
+        'کاب: حقیقت در لایه سوم پنهان است.',
       ],
     },
     {
@@ -112,6 +121,8 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         'والتر: من در خطر نیستم اسکایلر؛ من کسی هستم که در را می‌زند.',
         'جسی: یعنی ما الان دقیقاً داریم چیکار می‌کنیم؟',
         'والتر: داریم قوانین بازی را عوض می‌کنیم.',
+        'والتر: شیمی یعنی تغییر؛ واکنش‌ها همیشه نتیجه دارند.',
+        'جسی: این کار اصلاً ساده و بی‌خطر نیست آقای وایت.',
       ],
     },
     {
@@ -124,6 +135,8 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         'مجری: بازی اول شروع شد؛ فقط کافی است در لحظه مناسب حرکت نکنید.',
         'گی‌هون: ما که فقط برای یک بازی ساده آمده بودیم!',
         'بازیکن: هیچ راه برگشتی وجود ندارد.',
+        'سانگ‌وو: برای زنده ماندن اینجا باید تصمیم سخت بگیری.',
+        'مجری: قوانین بازی برای همه یکسان است.',
       ],
     },
     {
@@ -136,6 +149,8 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         'کوپر: ما همیشه جایگاه خودمان را در ستاره‌ها فراموش کرده‌ایم.',
         'برند: عشق تنها چیزی است که می‌تواند زمان و فضا را درنوردد.',
         'کوپر: هر ثانیه اینجا، سال‌ها در زمین می‌گذرد.',
+        'تارس: میزان صداقت را روی هفتاد درصد تنظیم می‌کنم.',
+        'کوپر: ما برای بقا به اینجا نیامده‌ایم، برای نجات آینده آمده‌ایم.',
       ],
     },
     {
@@ -148,6 +163,8 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         'مت: من قاضی نیستم، اما در این شهر کسی نباید از قانون فرار کند.',
         'فوگی: تو واقعاً فکر می‌کنی با این ضربه‌ها همه چیز درست می‌شود؟',
         'مت: اگر من نایستم، هیچ‌کس نمی‌ایستد.',
+        'کاورن: هلز کیچن هنوز امید دارد تا وقتی تو ایستاده‌ای.',
+        'مت: صدای شهر برای من همیشه واضح‌تر از چشم‌هاست.',
       ],
     },
   ];
@@ -159,30 +176,47 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     _loadMovies();
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _ttsAudioPlayer?.dispose();
+    _tts.stop();
+    super.dispose();
+  }
+
   Future<void> _setupTts() async {
     try {
       await _tts.setVolume(1.0);
-      await _tts.setSpeechRate(0.48);
+      await _tts.setSpeechRate(0.46);
       await _tts.setPitch(1.0);
-
       final langs = await _tts.getLanguages;
       if (langs is List && langs.isNotEmpty) {
         final hasFa = langs.any((l) => l.toString().toLowerCase().startsWith('fa'));
+        _hasPersianLocalVoice = hasFa;
         if (hasFa) {
-          _hasPersianVoice = true;
-          _activeTtsLang = 'fa-IR';
+          await _tts.setLanguage('fa-IR');
         } else {
-          _hasPersianVoice = false;
           final hasEn = langs.any((l) => l.toString().toLowerCase().startsWith('en'));
-          _activeTtsLang = hasEn ? 'en-US' : langs.first.toString();
+          _fallbackLang = hasEn ? 'en-US' : langs.first.toString();
+          await _tts.setLanguage(_fallbackLang);
         }
-        await _tts.setLanguage(_activeTtsLang);
-      } else {
-        _hasPersianVoice = false;
-        _activeTtsLang = 'en-US';
-        await _tts.setLanguage(_activeTtsLang);
       }
     } catch (_) {}
+  }
+
+  Future<bool> _playOnlinePersianTts(String text) async {
+    try {
+      await _ttsAudioPlayer?.dispose();
+      final encoded = Uri.encodeComponent(text);
+      final url = 'https://translate.google.com/translate_tts?ie=UTF-8&tl=fa&client=tw-ob&q=$encoded';
+      final player = VideoPlayerController.networkUrl(Uri.parse(url));
+      _ttsAudioPlayer = player;
+      await player.initialize();
+      await player.play();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> _loadMovies() async {
@@ -217,6 +251,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                 'dialogues': [
                   summary,
                   'نسخه دوبله فارسی برای $title آماده شنیدن است.',
+                  'این سکانس با ترجمه روان فارسی تنظیم شده است.',
                 ],
               });
             }
@@ -290,39 +325,127 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       }
     } catch (_) {}
 
-    try {
-      await _tts.stop();
-      await _tts.setVolume(1.0);
-      await _tts.setSpeechRate(0.48);
-      await _tts.setLanguage(_activeTtsLang);
-      await _tts.speak(textToSpeak);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              _hasPersianVoice
-                  ? 'در حال پخش دوبله: $textToSpeak'
-                  : 'زبان فارسی در گوشی نیست؛ متن دوبله نمایش داده شد.',
-            ),
+    final shortForOnline = textToSpeak.length > 180
+        ? textToSpeak.substring(0, 180)
+        : textToSpeak;
+
+    if (_hasPersianLocalVoice) {
+      try {
+        await _tts.stop();
+        await _tts.setLanguage('fa-IR');
+        await _tts.speak(textToSpeak);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('در حال پخش دوبله فارسی: $textToSpeak')),
+          );
+        }
+        return;
+      } catch (_) {}
+    }
+
+    final playedOnline = await _playOnlinePersianTts(shortForOnline);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            playedOnline
+                ? 'پخش صوتی فارسی جایگزین انجام شد؛ متن هم نمایش داده شده است.'
+                : 'صدای فارسی در دسترس نبود؛ متن دوبله فارسی نمایش داده شد.',
           ),
-        );
-      }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('متن دوبله در صفحه نمایش داده شده است.')),
-        );
-      }
+        ),
+      );
     }
   }
 
   Future<void> _speakMovieDub(Map item) async {
     final dialogues = item['dialogues'];
     if (dialogues is List && dialogues.isNotEmpty) {
-      await _speakLine(dialogues.join(' . '));
+      await _speakLine(dialogues.first.toString());
       return;
     }
     await _speakLine((item['overview'] ?? item['title'] ?? '').toString());
+  }
+
+  Future<void> _openSavedFilesSheet() async {
+    final dir = await getApplicationDocumentsDirectory();
+    final entries = dir.listSync().whereType<File>().toList();
+
+    if (!mounted) return;
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF17171F),
+      builder: (ctx) {
+        return Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'فایل‌های دوبله و رسانه ذخیره‌شده',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 10),
+              if (entries.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: Text(
+                    'هنوز فایلی ذخیره نشده است. روی آیکون ذخیره هر فیلم یا سریال بزنید.',
+                    textAlign: TextAlign.center,
+                  ),
+                )
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 280),
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: entries.length,
+                    itemBuilder: (context, index) {
+                      final file = entries[index];
+                      final name = file.path.split('/').last;
+                      return Card(
+                        color: const Color(0xFF21212D),
+                        child: ListTile(
+                          title: Text(name),
+                          subtitle: Text(file.path, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.volume_up),
+                            onPressed: () async {
+                              if (name.endsWith('.txt')) {
+                                final txt = await file.readAsString();
+                                await _speakLine(txt);
+                              }
+                            },
+                          ),
+                          onTap: () async {
+                            if (!name.endsWith('.txt')) return;
+                            final txt = await file.readAsString();
+                            if (!ctx.mounted) return;
+                            showDialog(
+                              context: ctx,
+                              builder: (_) => AlertDialog(
+                                title: Text(name),
+                                content: SingleChildScrollView(child: SelectableText(txt)),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(ctx),
+                                    child: const Text('بستن'),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _openAiSmartPicker() async {
@@ -460,7 +583,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                             child: Padding(
                               padding: EdgeInsets.all(12),
                               child: Text(
-                                'ویدیویی برای این اثر ثبت نشده است؛ متن دیالوگ‌های دوبله فارسی در پایین آماده است.',
+                                'لینک ویدیوی مستقیم برای این اثر تنظیم نشده است؛ می‌توانید دیالوگ‌های دوبله فارسی را خط‌به‌خط یا یک‌جا پخش کنید.',
                                 textAlign: TextAlign.center,
                               ),
                             ),
@@ -488,7 +611,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                       ElevatedButton.icon(
                         onPressed: () => _speakMovieDub(movie),
                         icon: const Icon(Icons.record_voice_over),
-                        label: const Text('پخش کل دوبله'),
+                        label: const Text('پخش دیالوگ دوبله'),
                       ),
                     ],
                   ),
@@ -499,7 +622,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                   ),
                   const SizedBox(height: 6),
                   ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 190),
+                    constraints: const BoxConstraints(maxHeight: 200),
                     child: ListView.builder(
                       shrinkWrap: true,
                       itemCount: dialogues.length,
@@ -530,6 +653,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
 
     try {
       await _tts.stop();
+      await _ttsAudioPlayer?.pause();
     } catch (_) {}
     await controller?.dispose();
   }
@@ -588,6 +712,11 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       appBar: AppBar(
         title: const Text('سینمای دوبله AI'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.folder_open),
+            tooltip: 'فایل‌های ذخیره‌شده',
+            onPressed: _openSavedFilesSheet,
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: _loadMovies,
