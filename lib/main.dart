@@ -50,7 +50,8 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
   List _movies = [];
   bool _isLoading = true;
   String _selectedCategory = 'همه';
-  String _activeTtsLang = 'fa-IR';
+  String _activeTtsLang = 'en-US';
+  bool _hasPersianVoice = false;
 
   final List _fallbackMovies = [
     {
@@ -161,21 +162,25 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
   Future<void> _setupTts() async {
     try {
       await _tts.setVolume(1.0);
-      await _tts.setSpeechRate(0.45);
+      await _tts.setSpeechRate(0.48);
       await _tts.setPitch(1.0);
 
       final langs = await _tts.getLanguages;
-      if (langs is List) {
+      if (langs is List && langs.isNotEmpty) {
         final hasFa = langs.any((l) => l.toString().toLowerCase().startsWith('fa'));
         if (hasFa) {
+          _hasPersianVoice = true;
           _activeTtsLang = 'fa-IR';
-          await _tts.setLanguage('fa-IR');
-        } else if (langs.isNotEmpty) {
-          _activeTtsLang = langs.first.toString();
-          await _tts.setLanguage(_activeTtsLang);
+        } else {
+          _hasPersianVoice = false;
+          final hasEn = langs.any((l) => l.toString().toLowerCase().startsWith('en'));
+          _activeTtsLang = hasEn ? 'en-US' : langs.first.toString();
         }
+        await _tts.setLanguage(_activeTtsLang);
       } else {
-        await _tts.setLanguage('fa-IR');
+        _hasPersianVoice = false;
+        _activeTtsLang = 'en-US';
+        await _tts.setLanguage(_activeTtsLang);
       }
     } catch (_) {}
   }
@@ -288,16 +293,16 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     try {
       await _tts.stop();
       await _tts.setVolume(1.0);
-      await _tts.setSpeechRate(0.45);
+      await _tts.setSpeechRate(0.48);
       await _tts.setLanguage(_activeTtsLang);
-      final state = await _tts.speak(textToSpeak);
+      await _tts.speak(textToSpeak);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              state == 1
-                  ? 'در حال پخش ($_activeTtsLang): $textToSpeak'
-                  : 'صدای فارسی در گوشی فعال نیست؛ بسته صوتی TTS فارسی را بررسی کنید.',
+              _hasPersianVoice
+                  ? 'در حال پخش دوبله: $textToSpeak'
+                  : 'زبان فارسی در گوشی نیست؛ متن دوبله نمایش داده شد.',
             ),
           ),
         );
@@ -305,9 +310,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('خطا در پخش صوت؛ موتور TTS فارسی گوشی را بررسی کنید.'),
-          ),
+          const SnackBar(content: Text('متن دوبله در صفحه نمایش داده شده است.')),
         );
       }
     }
@@ -457,7 +460,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                             child: Padding(
                               padding: EdgeInsets.all(12),
                               child: Text(
-                                'لینک ویدیوی مستقیم برای این اثر تنظیم نشده است؛ می‌توانید دیالوگ‌های دوبله فارسی را خط‌به‌خط یا یک‌جا پخش کنید.',
+                                'ویدیویی برای این اثر ثبت نشده است؛ متن دیالوگ‌های دوبله فارسی در پایین آماده است.',
                                 textAlign: TextAlign.center,
                               ),
                             ),
@@ -491,12 +494,12 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                   ),
                   const SizedBox(height: 10),
                   const Text(
-                    'دیالوگ‌های دوبله فارسی:',
+                    'متن دیالوگ‌های دوبله فارسی:',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 6),
                   ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 180),
+                    constraints: const BoxConstraints(maxHeight: 190),
                     child: ListView.builder(
                       shrinkWrap: true,
                       itemCount: dialogues.length,
@@ -507,7 +510,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                           margin: const EdgeInsets.only(bottom: 6),
                           child: ListTile(
                             dense: true,
-                            title: Text(line),
+                            title: SelectableText(line),
                             trailing: IconButton(
                               icon: const Icon(Icons.volume_up),
                               onPressed: () => _speakLine(line),
