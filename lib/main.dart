@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
-import 'package:flutter_tts/flutter_tts.dart';
 import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
@@ -45,15 +44,13 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
   final String tmdbApiKey = '73b6e792b12c9e8d83a7305843821eb9';
   final String geminiApiKey = 'AQ.Ab8RN6JMmv_6F7ue5hAVlks7c9irWB3MXCA0TJBsCXxQ5bf3EQ';
 
-  final FlutterTts _tts = FlutterTts();
   final TextEditingController _searchController = TextEditingController();
+  VideoPlayerController? _voicePlayer;
 
   List _movies = [];
   final Set<String> _favorites = {};
   bool _isLoading = true;
   String _selectedCategory = 'همه';
-  bool _hasPersianLocalVoice = false;
-  String _activeVoiceLang = 'en-US';
 
   final List _fallbackMovies = [
     {
@@ -363,35 +360,14 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
   @override
   void initState() {
     super.initState();
-    _setupTts();
     _loadMovies();
   }
 
   @override
   void dispose() {
     _searchController.dispose();
-    _tts.stop();
+    _voicePlayer?.dispose();
     super.dispose();
-  }
-
-  Future<void> _setupTts() async {
-    try {
-      await _tts.setVolume(1.0);
-      await _tts.setSpeechRate(0.48);
-      await _tts.setPitch(1.0);
-      final langs = await _tts.getLanguages;
-      if (langs is List && langs.isNotEmpty) {
-        final hasFa = langs.any((l) => l.toString().toLowerCase().startsWith('fa'));
-        _hasPersianLocalVoice = hasFa;
-        if (hasFa) {
-          _activeVoiceLang = 'fa-IR';
-        } else {
-          final hasEn = langs.any((l) => l.toString().toLowerCase().startsWith('en'));
-          _activeVoiceLang = hasEn ? 'en-US' : langs.first.toString();
-        }
-        await _tts.setLanguage(_activeVoiceLang);
-      }
-    } catch (_) {}
   }
 
   Future<void> _loadMovies() async {
@@ -468,6 +444,44 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     }
   }
 
+  Future<void> _playPersianVoiceLine(String rawLine) async {
+    final cleanLine = rawLine.contains('：')
+        ? rawLine.split('：').sublist(1).join('：').trim()
+        : (rawLine.contains(':')
+            ? rawLine.split(':').sublist(1).join(':').trim()
+            : rawLine.trim());
+    final source = cleanLine.isNotEmpty ? cleanLine : rawLine.trim();
+    if (source.isEmpty) return;
+
+    final shortText = source.length > 160 ? source.substring(0, 160) : source;
+    final encoded = Uri.encodeComponent(shortText);
+    final url =
+        'https://translate.google.com/translate_tts?ie=UTF-8&tl=fa&client=tw-ob&q=$encoded';
+
+    try {
+      await _voicePlayer?.dispose();
+      final player = VideoPlayerController.networkUrl(Uri.parse(url));
+      _voicePlayer = player;
+      await player.initialize().timeout(const Duration(seconds: 5));
+      await player.play();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('در حال پخش صدای فارسی آنلاین...')),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'پخش صدای آنلاین در این شبکه در دسترس نبود؛ متن فارسی آماده است.',
+            ),
+          ),
+        );
+      }
+    }
+  }
+
   Future<String> _generateNewPersianDialogue(Map movie) async {
     final title = (movie['title'] ?? 'این اثر').toString();
     final genre = (movie['genre'] ?? movie['category'] ?? '').toString();
@@ -515,63 +529,6 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         '1. Oppenheimer — بیوگرافی و تاریخی.\n'
         '2. Dune: Part Two — علمی‌تخیلی و حماسی.\n'
         '3. The Matrix — علمی‌تخیلی و اکشن.';
-  }
-
-  Future<void> _speakLine(String rawLine) async {
-    final cleanLine = rawLine.contains('：')
-        ? rawLine.split('：').sublist(1).join('：').trim()
-        : (rawLine.contains(':')
-            ? rawLine.split(':').sublist(1).join(':').trim()
-            : rawLine.trim());
-    final source = cleanLine.isNotEmpty ? cleanLine : rawLine.trim();
-    if (source.isEmpty) return;
-
-    String textToDisplay = source;
-    try {
-      final model = GenerativeModel(
-        model: 'gemini-2.0-flash',
-        apiKey: geminiApiKey,
-      );
-      final response = await model.generateContent([
-        Content.text(
-          'دیالوگ زیر را به فارسی روان و مناسب دوبله بازنویسی کن و فقط متن فارسی بده:\n$source',
-        ),
-      ]).timeout(const Duration(seconds: 6));
-
-      final txt = response.text?.trim();
-      if (txt != null && txt.isNotEmpty) {
-        textToDisplay = txt;
-      }
-    } catch (_) {}
-
-    try {
-      await _tts.stop();
-      await _tts.setLanguage(_activeVoiceLang);
-      if (_hasPersianLocalVoice) {
-        await _tts.speak(textToDisplay);
-      }
-    } catch (_) {}
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _hasPersianLocalVoice
-                ? 'در حال پخش: $textToDisplay'
-                : 'صدای فارسی در گوشی نیست؛ متن فارسی در صفحه آماده است.',
-          ),
-        ),
-      );
-    }
-  }
-
-  Future<void> _speakMovieDub(Map item) async {
-    final dialogues = item['dialogues'];
-    if (dialogues is List && dialogues.isNotEmpty) {
-      await _speakLine(dialogues.first.toString());
-      return;
-    }
-    await _speakLine((item['overview'] ?? item['title'] ?? '').toString());
   }
 
   Future<void> _openSavedFilesSheet() async {
@@ -905,9 +862,18 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                               line,
                               textDirection: TextDirection.rtl,
                             ),
-                            trailing: IconButton(
-                              icon: const Icon(Icons.copy),
-                              onPressed: () => _copyPersianText(line),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  icon: const Icon(Icons.volume_up),
+                                  onPressed: () => _playPersianVoiceLine(line),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.copy),
+                                  onPressed: () => _copyPersianText(line),
+                                ),
+                              ],
                             ),
                           ),
                         );
@@ -923,7 +889,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     );
 
     try {
-      await _tts.stop();
+      await _voicePlayer?.pause();
     } catch (_) {}
     await controller?.dispose();
   }
@@ -1005,17 +971,6 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       ),
       body: Column(
         children: [
-          if (!_hasPersianLocalVoice)
-            Container(
-              width: double.infinity,
-              color: const Color(0xFF231D12),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: const Text(
-                'حالت متنی فارسی فعال است (صدای فارسی سیستمی روی گوشی نصب نیست؛ متن دوبله و کپی در دسترس است).',
-                textDirection: TextDirection.rtl,
-                style: TextStyle(fontSize: 11.5, color: Color(0xFFFFD166)),
-              ),
-            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
             child: TextField(
