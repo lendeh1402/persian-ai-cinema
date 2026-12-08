@@ -11,7 +11,6 @@ import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
-import 'package:file_picker/file_picker.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,7 +39,6 @@ class NextDubCinemaApp extends StatelessWidget {
   }
 }
 
-/// پلی‌یر حرفه‌ای و پایدار مبتنی بر media_kit (libmpv)
 class _ProMediaPlayerController {
   final Player _player = Player();
   late final VideoController _videoController = VideoController(_player);
@@ -72,7 +70,7 @@ class _ProMediaPlayerController {
     _subs.add(_player.stream.error.listen((err) {
       if (err.trim().isNotEmpty && hasMedia) {
         errorMessage =
-            'خطای پخش رسانه: آدرس یا فایل را بررسی کنید یا یک فایل .mp4 / .mkv از گوشی انتخاب کنید.';
+            'خطای پخش رسانه: مسیر فایل یا لینک مستقیم .mp4 را بررسی کنید.';
         _notify();
       }
     }));
@@ -150,7 +148,7 @@ class _ProMediaPlayerController {
       isPlaying = false;
       isLoading = false;
       errorMessage =
-          'امکان راه‌اندازی پخش‌کننده برای این منبع وجود نداشت. فایل گوشی یا لینک مستقیم .mp4 را امتحان کنید.';
+          'امکان راه‌اندازی پخش‌کننده برای این منبع وجود نداشت.';
       _notify();
     }
   }
@@ -214,7 +212,6 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
   bool _isAvaEngineActive = false;
   int _dialogueCounter = 0;
 
-  // لینک‌های سالم و بدون خطای AccessDenied برای آثار متن‌باز
   final List _fallbackMovies = [
     {
       'title': 'Big Buck Bunny',
@@ -607,45 +604,28 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     } catch (_) {}
   }
 
-  Future<String?> _pickDeviceMediaFile(
+  Future<String?> _askLocalPathDialog(
     BuildContext context,
     String initialPath,
   ) async {
-    try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: [
-          'mp4',
-          'mkv',
-          'webm',
-          '3gp',
-          'mov',
-          'wav',
-          'mp3',
-          'm4a',
-        ],
-      );
-      final pickedPath = result?.files.single.path;
-      if (pickedPath != null && pickedPath.isNotEmpty) {
-        return pickedPath;
-      }
-    } catch (_) {}
-
-    if (!context.mounted) return null;
-    final manualController = TextEditingController(text: initialPath);
+    final controller = TextEditingController(
+      text: initialPath.isNotEmpty
+          ? initialPath
+          : '/storage/emulated/0/Download/',
+    );
     return showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF1A1A24),
         title: const Text(
-          'مسیر فایل ویدیویی یا صوتی روی گوشی',
+          'مسیر فایل ویدیو یا صوت روی گوشی',
           textDirection: TextDirection.rtl,
           style: TextStyle(fontSize: 16),
         ),
         content: TextField(
-          controller: manualController,
+          controller: controller,
           decoration: const InputDecoration(
-            hintText: '/storage/emulated/0/Download/video.mp4',
+            hintText: '/storage/emulated/0/Download/movie.mp4',
             border: OutlineInputBorder(),
           ),
         ),
@@ -656,10 +636,10 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
           ),
           ElevatedButton(
             onPressed: () {
-              final v = manualController.text.trim();
+              final v = controller.text.trim();
               Navigator.pop(ctx, v.isEmpty ? null : v);
             },
-            child: const Text('تایید'),
+            child: const Text('پخش فایل'),
           ),
         ],
       ),
@@ -1362,7 +1342,10 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
 
             final totalSec = player.duration.inSeconds.toDouble();
             final currentSec = player.position.inSeconds
-                .clamp(0, player.duration.inSeconds > 0 ? player.duration.inSeconds : 0)
+                .clamp(
+                  0,
+                  player.duration.inSeconds > 0 ? player.duration.inSeconds : 0,
+                )
                 .toDouble();
 
             return Padding(
@@ -1512,7 +1495,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                         Expanded(
                           child: OutlinedButton.icon(
                             onPressed: () async {
-                              final picked = await _pickDeviceMediaFile(
+                              final picked = await _askLocalPathDialog(
                                 ctx,
                                 urlController.text,
                               );
