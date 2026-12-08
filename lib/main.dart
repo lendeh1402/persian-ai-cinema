@@ -558,7 +558,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       if (res.statusCode == 200) {
         final decoded = json.decode(res.body);
         final docs = decoded['response']?['docs'];
-        final archiveItems = >[];
+        final List> archiveItems = [];
 
         if (docs is List) {
           for (final doc in docs) {
@@ -594,7 +594,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
               } catch (_) {}
 
               if (mp4Url.isNotEmpty) {
-                archiveItems.add({
+                archiveItems.add(<String, dynamic>{
                   'title': title,
                   'category': 'فیلم',
                   'genre': 'آرشیو آزاد • پخش مستقیم',
@@ -604,7 +604,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                   'poster_path': null,
                   'video_url': mp4Url,
                   'is_local': false,
-                  'dialogues': [
+                  'dialogues': <String>[
                     'دوبله فارسی: این اثر از آرشیو آزاد برای پخش مستقیم آماده شده است.',
                     shortDesc,
                   ],
@@ -615,8 +615,9 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         }
 
         if (archiveItems.isNotEmpty) {
+          final merged = >[...archiveItems, ..._fallbackMovies];
           setState(() {
-            _movies = [...archiveItems, ..._fallbackMovies];
+            _movies = merged;
             _isLoading = false;
           });
           if (mounted) {
@@ -651,7 +652,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       if (res.statusCode == 200) {
         final decoded = json.decode(res.body);
         final rawList = decoded['results'];
-        final parsed = >[];
+        final List> parsed = [];
         if (rawList is List) {
           for (final item in rawList) {
             if (item is Map) {
@@ -661,7 +662,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                   ? ov
                   : 'خلاصه داستان این اثر برای دوبله فارسی آماده است.';
               final cat = item['media_type'] == 'tv' ? 'سریال' : 'فیلم';
-              parsed.add({
+              parsed.add(<String, dynamic>{
                 'title': title,
                 'overview': summary,
                 'poster_path': item['poster_path'],
@@ -671,7 +672,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                 'icon': Icons.movie_creation_outlined,
                 'video_url': '',
                 'is_local': false,
-                'dialogues': [
+                'dialogues': <String>[
                   summary,
                   'نسخه دوبله فارسی برای $title آماده خواندن است.',
                 ],
@@ -680,10 +681,12 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
           }
         }
 
+        final nextList = parsed.isNotEmpty
+            ? >[..._fallbackMovies, ...parsed]
+            : List>.from(_fallbackMovies);
+
         setState(() {
-          _movies = parsed.isNotEmpty
-              ? [..._fallbackMovies, ...parsed]
-              : List>.from(_fallbackMovies);
+          _movies = nextList;
           _isLoading = false;
         });
         return;
@@ -1204,13 +1207,16 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       });
 
       try {
-        await controller?.dispose();
+        final prev = controller;
+        controller = null;
+        await prev?.dispose();
+
         final nextController = local || !clean.startsWith('http')
             ? VideoPlayerController.file(File(clean))
             : VideoPlayerController.networkUrl(Uri.parse(clean));
-        controller = nextController;
         await nextController.initialize().timeout(const Duration(seconds: 12));
         await nextController.play();
+        controller = nextController;
         setModalState(() {
           playerLoading = false;
           playerError = '';
@@ -1225,11 +1231,12 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
 
     if (currentUrl.isNotEmpty) {
       try {
-        controller = isLocalFile || !currentUrl.startsWith('http')
+        final initialController = isLocalFile || !currentUrl.startsWith('http')
             ? VideoPlayerController.file(File(currentUrl))
             : VideoPlayerController.networkUrl(Uri.parse(currentUrl));
-        await controller.initialize().timeout(const Duration(seconds: 10));
-        await controller.play();
+        await initialController.initialize().timeout(const Duration(seconds: 10));
+        await initialController.play();
+        controller = initialController;
       } catch (_) {
         playerError = 'امکان پخش لینک پیش‌فرض در شبکه فعلی وجود نداشت.';
       }
@@ -1243,8 +1250,9 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setModalState) {
-            final isInit = controller?.value.isInitialized == true;
-            final isPlaying = controller?.value.isPlaying == true;
+            final activeVp = controller;
+            final isInit = activeVp != null && activeVp.value.isInitialized;
+            final isPlaying = isInit && activeVp.value.isPlaying;
 
             return Padding(
               padding: EdgeInsets.only(
@@ -1278,8 +1286,8 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                           ? const Center(child: CircularProgressIndicator())
                           : (isInit
                               ? AspectRatio(
-                                  aspectRatio: controller!.value.aspectRatio,
-                                  child: VideoPlayer(controller),
+                                  aspectRatio: activeVp.value.aspectRatio,
+                                  child: VideoPlayer(activeVp),
                                 )
                               : _buildPosterWidget(movie)),
                     ),
@@ -1352,9 +1360,9 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                           ElevatedButton.icon(
                             onPressed: () async {
                               if (isPlaying) {
-                                await controller!.pause();
+                                await activeVp.pause();
                               } else {
-                                await controller!.play();
+                                await activeVp.play();
                               }
                               setModalState(() {});
                             },
