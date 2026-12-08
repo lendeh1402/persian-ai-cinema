@@ -1,5 +1,5 @@
 name: next_dub_cinema
-description: "سینمای دوبله هوشمند با پلی‌یر حرفه‌ای، انتخاب فایل از گوشی و هوش مصنوعی"
+description: "سینمای دوبله هوشمند با پلی‌یر حرفه‌ای و هوش مصنوعی"
 publish_to: 'none'
 
 version: 1.0.0+1
@@ -17,8 +17,7 @@ dependencies:
   path_provider: ^2.1.5
   media_kit: ^1.1.11
   media_kit_video: ^1.2.5
-  media_kit_libs_android_video: ^1.3.6
-  file_picker: ^8.1.4
+  media_kit_libs_android_video: ^1.1.11
 
 dev_dependencies:
   flutter_test:
