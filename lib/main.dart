@@ -47,17 +47,17 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
   final FlutterTts _tts = FlutterTts();
   final TextEditingController _searchController = TextEditingController();
 
-  VideoPlayerController? _ttsAudioPlayer;
   List _movies = [];
   bool _isLoading = true;
   String _selectedCategory = 'همه';
   bool _hasPersianLocalVoice = false;
-  String _fallbackLang = 'en-US';
+  String _activeVoiceLang = 'en-US';
 
   final List _fallbackMovies = [
     {
       'title': 'Dexter',
       'category': 'سریال',
+      'genre': 'جنایی • معمایی',
       'overview': 'کارشناس تحلیل خون پلیس میامی که در زندگی مخفی خود قاتل زنجیره‌ای مجرمان فراری از قانون است.',
       'poster_path': null,
       'video_url': '',
@@ -72,6 +72,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     {
       'title': 'Sherlock',
       'category': 'سریال',
+      'genre': 'معمایی • کارآگاهی',
       'overview': 'شرلوک هلمز و دکتر جان واتسون با هوش و دقت بی‌نظیر، پیچیده‌ترین پرونده‌های جنایی لندن مدرن را حل می‌کنند.',
       'poster_path': null,
       'video_url': '',
@@ -86,6 +87,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     {
       'title': 'Arrow',
       'category': 'سریال',
+      'genre': 'اکشن • ماجراجویی',
       'overview': 'الیور کوئین پس از پنج سال بقا در جزیره‌ای دورافتاده، به استار سیتی بازمی‌گردد تا با کمان و مهارت‌های رزمی عدالت را اجرا کند.',
       'poster_path': null,
       'video_url': '',
@@ -100,6 +102,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     {
       'title': 'Inception',
       'category': 'فیلم',
+      'genre': 'علمی‌تخیلی • مهیج',
       'overview': 'دزدی ماهر که با نفوذ به لایه‌های عمیق رویا اسرار را می‌رباید، ماموریتی غیرممکن برای کاشت یک ایده قبول می‌کند.',
       'poster_path': null,
       'video_url': '',
@@ -114,6 +117,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     {
       'title': 'Breaking Bad',
       'category': 'سریال',
+      'genre': 'درام • جنایی',
       'overview': 'معلم شیمی پس از تشخیص بیماری، برای تامین آینده خانواده‌اش وارد دنیای پرخطر تولید مواد می‌شود.',
       'poster_path': null,
       'video_url': '',
@@ -128,6 +132,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     {
       'title': 'Squid Game',
       'category': 'سریال',
+      'genre': 'بقا • مهیج',
       'overview': 'صدها فرد بدهکار برای برنده شدن جایزه بزرگ وارد بازی‌های مرگبار و نوستالژیک کودکان می‌شوند.',
       'poster_path': null,
       'video_url': '',
@@ -142,6 +147,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     {
       'title': 'Interstellar',
       'category': 'فیلم',
+      'genre': 'علمی‌تخیلی • درام',
       'overview': 'گروهی از فضانوردان برای یافتن سیاره‌ای قابل سکونت و نجات بشر وارد کرم‌چاله‌ای فضایی می‌شوند.',
       'poster_path': null,
       'video_url': '',
@@ -156,6 +162,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     {
       'title': 'Daredevil',
       'category': 'سریال',
+      'genre': 'اکشن • جنایی',
       'overview': 'وکیل نابینای روزها و مبارز نقاب‌دار شب‌ها، در محله هلز کیچن با جرم و فساد می‌جنگد.',
       'poster_path': null,
       'video_url': '',
@@ -179,7 +186,6 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
   @override
   void dispose() {
     _searchController.dispose();
-    _ttsAudioPlayer?.dispose();
     _tts.stop();
     super.dispose();
   }
@@ -187,36 +193,21 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
   Future<void> _setupTts() async {
     try {
       await _tts.setVolume(1.0);
-      await _tts.setSpeechRate(0.46);
+      await _tts.setSpeechRate(0.48);
       await _tts.setPitch(1.0);
       final langs = await _tts.getLanguages;
       if (langs is List && langs.isNotEmpty) {
         final hasFa = langs.any((l) => l.toString().toLowerCase().startsWith('fa'));
         _hasPersianLocalVoice = hasFa;
         if (hasFa) {
-          await _tts.setLanguage('fa-IR');
+          _activeVoiceLang = 'fa-IR';
         } else {
           final hasEn = langs.any((l) => l.toString().toLowerCase().startsWith('en'));
-          _fallbackLang = hasEn ? 'en-US' : langs.first.toString();
-          await _tts.setLanguage(_fallbackLang);
+          _activeVoiceLang = hasEn ? 'en-US' : langs.first.toString();
         }
+        await _tts.setLanguage(_activeVoiceLang);
       }
     } catch (_) {}
-  }
-
-  Future<bool> _playOnlinePersianTts(String text) async {
-    try {
-      await _ttsAudioPlayer?.dispose();
-      final encoded = Uri.encodeComponent(text);
-      final url = 'https://translate.google.com/translate_tts?ie=UTF-8&tl=fa&client=tw-ob&q=$encoded';
-      final player = VideoPlayerController.networkUrl(Uri.parse(url));
-      _ttsAudioPlayer = player;
-      await player.initialize();
-      await player.play();
-      return true;
-    } catch (_) {
-      return false;
-    }
   }
 
   Future<void> _loadMovies() async {
@@ -242,15 +233,17 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
               final summary = (ov is String && ov.isNotEmpty)
                   ? ov
                   : 'خلاصه داستان این اثر برای دوبله فارسی آماده است.';
+              final cat = item['media_type'] == 'tv' ? 'سریال' : 'فیلم';
               parsed.add({
                 'title': title,
                 'overview': summary,
                 'poster_path': item['poster_path'],
-                'category': item['media_type'] == 'tv' ? 'سریال' : 'فیلم',
+                'category': cat,
+                'genre': cat,
                 'video_url': '',
                 'dialogues': [
                   summary,
-                  'نسخه دوبله فارسی برای $title آماده شنیدن است.',
+                  'نسخه دوبله فارسی برای $title آماده خواندن است.',
                   'این سکانس با ترجمه روان فارسی تنظیم شده است.',
                 ],
               });
@@ -307,7 +300,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     final source = cleanLine.isNotEmpty ? cleanLine : rawLine.trim();
     if (source.isEmpty) return;
 
-    String textToSpeak = source;
+    String textToDisplay = source;
     try {
       final model = GenerativeModel(
         model: 'gemini-2.0-flash',
@@ -321,36 +314,27 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
 
       final txt = response.text?.trim();
       if (txt != null && txt.isNotEmpty) {
-        textToSpeak = txt;
+        textToDisplay = txt;
       }
     } catch (_) {}
 
-    final shortForOnline = textToSpeak.length > 180
-        ? textToSpeak.substring(0, 180)
-        : textToSpeak;
+    try {
+      await _tts.stop();
+      await _tts.setLanguage(_activeVoiceLang);
+      if (_hasPersianLocalVoice) {
+        await _tts.speak(textToDisplay);
+      } else {
+        await _tts.speak('Persian dialogue ready');
+      }
+    } catch (_) {}
 
-    if (_hasPersianLocalVoice) {
-      try {
-        await _tts.stop();
-        await _tts.setLanguage('fa-IR');
-        await _tts.speak(textToSpeak);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('در حال پخش دوبله فارسی: $textToSpeak')),
-          );
-        }
-        return;
-      } catch (_) {}
-    }
-
-    final playedOnline = await _playOnlinePersianTts(shortForOnline);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            playedOnline
-                ? 'پخش صوتی فارسی جایگزین انجام شد؛ متن هم نمایش داده شده است.'
-                : 'صدای فارسی در دسترس نبود؛ متن دوبله فارسی نمایش داده شد.',
+            _hasPersianLocalVoice
+                ? 'در حال پخش: $textToDisplay'
+                : 'متن دوبله آماده است (صدای فارسی روی گوشی نصب نیست).',
           ),
         ),
       );
@@ -368,7 +352,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
 
   Future<void> _openSavedFilesSheet() async {
     final dir = await getApplicationDocumentsDirectory();
-    final entries = dir.listSync().whereType<File>().toList();
+    List entries = dir.listSync().whereType<File>().toList();
 
     if (!mounted) return;
     await showModalBottomSheet(
@@ -376,73 +360,87 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       isScrollControlled: true,
       backgroundColor: const Color(0xFF17171F),
       builder: (ctx) {
-        return Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'فایل‌های دوبله و رسانه ذخیره‌شده',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 10),
-              if (entries.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 20),
-                  child: Text(
-                    'هنوز فایلی ذخیره نشده است. روی آیکون ذخیره هر فیلم یا سریال بزنید.',
-                    textAlign: TextAlign.center,
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'فایل‌های دوبله ذخیره‌شده (${entries.length})',
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                   ),
-                )
-              else
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 280),
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: entries.length,
-                    itemBuilder: (context, index) {
-                      final file = entries[index];
-                      final name = file.path.split('/').last;
-                      return Card(
-                        color: const Color(0xFF21212D),
-                        child: ListTile(
-                          title: Text(name),
-                          subtitle: Text(file.path, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          trailing: IconButton(
-                            icon: const Icon(Icons.volume_up),
-                            onPressed: () async {
-                              if (name.endsWith('.txt')) {
-                                final txt = await file.readAsString();
-                                await _speakLine(txt);
-                              }
-                            },
-                          ),
-                          onTap: () async {
-                            if (!name.endsWith('.txt')) return;
-                            final txt = await file.readAsString();
-                            if (!ctx.mounted) return;
-                            showDialog(
-                              context: ctx,
-                              builder: (_) => AlertDialog(
-                                title: Text(name),
-                                content: SingleChildScrollView(child: SelectableText(txt)),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(ctx),
-                                    child: const Text('بستن'),
+                  const SizedBox(height: 10),
+                  if (entries.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 20),
+                      child: Text(
+                        'هنوز فایلی ذخیره نشده است. روی آیکون ذخیره هر فیلم یا سریال بزنید.',
+                        textAlign: TextAlign.center,
+                      ),
+                    )
+                  else
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 300),
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: entries.length,
+                        itemBuilder: (context, index) {
+                          final file = entries[index] as File;
+                          final name = file.path.split('/').last;
+                          return Card(
+                            color: const Color(0xFF21212D),
+                            child: ListTile(
+                              title: Text(name),
+                              subtitle: Text(
+                                file.path,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    icon: const Icon(Icons.delete_outline),
+                                    onPressed: () async {
+                                      try {
+                                        await file.delete();
+                                        entries = dir.listSync().whereType<File>().toList();
+                                        setModalState(() {});
+                                      } catch (_) {}
+                                    },
                                   ),
                                 ],
                               ),
-                            );
-                          },
-                        ),
-                      );
-                    },
-                  ),
-                ),
-            ],
-          ),
+                              onTap: () async {
+                                if (!name.endsWith('.txt')) return;
+                                final txt = await file.readAsString();
+                                if (!ctx.mounted) return;
+                                showDialog(
+                                  context: ctx,
+                                  builder: (_) => AlertDialog(
+                                    title: Text(name),
+                                    content: SingleChildScrollView(child: SelectableText(txt)),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(ctx),
+                                        child: const Text('بستن'),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
         );
       },
     );
@@ -536,6 +534,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
 
   Future<void> _openPlayerSheet(Map movie) async {
     final title = (movie['title'] ?? 'پخش ویدیو').toString();
+    final genre = (movie['genre'] ?? movie['category'] ?? '').toString();
     final overview = (movie['overview'] ?? '').toString();
     final videoUrl = (movie['video_url'] ?? '').toString().trim();
     final dialogues = (movie['dialogues'] is List) ? (movie['dialogues'] as List) : [];
@@ -570,9 +569,13 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                     title,
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
+                  if (genre.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(genre, style: const TextStyle(color: Color(0xFFFFB703), fontSize: 12)),
+                  ],
                   const SizedBox(height: 10),
                   Container(
-                    height: 170,
+                    height: 165,
                     color: Colors.black,
                     child: isInit
                         ? AspectRatio(
@@ -583,7 +586,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                             child: Padding(
                               padding: EdgeInsets.all(12),
                               child: Text(
-                                'لینک ویدیوی مستقیم برای این اثر تنظیم نشده است؛ می‌توانید دیالوگ‌های دوبله فارسی را خط‌به‌خط یا یک‌جا پخش کنید.',
+                                'لینک ویدیوی مستقیم برای این اثر تنظیم نشده است؛ متن دیالوگ‌های دوبله فارسی در پایین آماده است.',
                                 textAlign: TextAlign.center,
                               ),
                             ),
@@ -653,7 +656,6 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
 
     try {
       await _tts.stop();
-      await _ttsAudioPlayer?.pause();
     } catch (_) {}
     await controller?.dispose();
   }
@@ -678,7 +680,8 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       }
 
       final dialogues = (movie['dialogues'] is List) ? (movie['dialogues'] as List) : [];
-      final content = 'عنوان: ${movie['title']}\n\nخلاصه: ${movie['overview']}\n\nدیالوگ‌های دوبله فارسی:\n${dialogues.join('\n')}';
+      final content =
+          'عنوان: ${movie['title']}\nژانر: ${movie['genre'] ?? movie['category'] ?? ''}\n\nخلاصه: ${movie['overview']}\n\nدیالوگ‌های دوبله فارسی:\n${dialogues.join('\n')}';
       final txtPath = '${dir.path}/${safeTitle}_dub.txt';
       final file = File(txtPath);
       await file.writeAsString(content);
@@ -771,7 +774,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                     padding: const EdgeInsets.all(12),
                     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 2,
-                      childAspectRatio: 0.62,
+                      childAspectRatio: 0.58,
                       crossAxisSpacing: 10,
                       mainAxisSpacing: 10,
                     ),
@@ -779,6 +782,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                     itemBuilder: (context, index) {
                       final movie = filtered[index];
                       final title = movie['title'] ?? 'بدون عنوان';
+                      final genre = (movie['genre'] ?? movie['category'] ?? '').toString();
                       final poster = movie['poster_path'];
 
                       return Card(
@@ -813,7 +817,19 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(fontWeight: FontWeight.bold),
                                     ),
-                                    const SizedBox(height: 6),
+                                    if (genre.isNotEmpty) ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        genre,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white60,
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                    ],
+                                    const SizedBox(height: 4),
                                     Row(
                                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                       children: [
