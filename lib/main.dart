@@ -147,8 +147,7 @@ class _ProMediaPlayerController {
       hasMedia = false;
       isPlaying = false;
       isLoading = false;
-      errorMessage =
-          'امکان راه‌اندازی پخش‌کننده برای این منبع وجود نداشت.';
+      errorMessage = 'امکان راه‌اندازی پخش‌کننده برای این منبع وجود نداشت.';
       _notify();
     }
   }
@@ -622,12 +621,34 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
           textDirection: TextDirection.rtl,
           style: TextStyle(fontSize: 16),
         ),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            hintText: '/storage/emulated/0/Download/movie.mp4',
-            border: OutlineInputBorder(),
-          ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: controller,
+              decoration: const InputDecoration(
+                hintText: '/storage/emulated/0/Download/movie.mp4',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              children: [
+                ActionChip(
+                  label: const Text('Download'),
+                  onPressed: () =>
+                      controller.text = '/storage/emulated/0/Download/',
+                ),
+                ActionChip(
+                  label: const Text('Movies'),
+                  onPressed: () =>
+                      controller.text = '/storage/emulated/0/Movies/',
+                ),
+              ],
+            ),
+          ],
         ),
         actions: [
           TextButton(
