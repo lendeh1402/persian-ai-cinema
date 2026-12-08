@@ -54,6 +54,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
   bool _isLoading = true;
   String _selectedCategory = 'همه';
   bool _isAvaEngineActive = false;
+  int _dialogueCounter = 0;
 
   final List _fallbackMovies = [
     {
@@ -427,10 +428,13 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
 
   Future _scanDeviceVideoFiles() async {
     final List found = [];
+    final Set seenPaths = {};
     final List candidateDirs = [
       '/storage/emulated/0/Download',
       '/storage/emulated/0/Movies',
       '/storage/emulated/0/DCIM/Camera',
+      '/storage/emulated/0/Telegram/Telegram Video',
+      '/storage/emulated/0/WhatsApp/Media/WhatsApp Video',
     ];
 
     try {
@@ -438,17 +442,29 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       candidateDirs.add(appDir.path);
     } catch (_) {}
 
+    try {
+      final extDirs = await getExternalStorageDirectories();
+      if (extDirs is List) {
+        for (final d in extDirs) {
+          if (d is Directory) candidateDirs.add(d.path);
+        }
+      }
+    } catch (_) {}
+
     for (final path in candidateDirs) {
       try {
         final dir = Directory(path.toString());
         if (!dir.existsSync()) continue;
         for (final entity in dir.listSync(followLinks: false)) {
-          if (entity is File) {
+          if (entity is File && !seenPaths.contains(entity.path)) {
             final lower = entity.path.toLowerCase();
             if (lower.endsWith('.mp4') ||
                 lower.endsWith('.mkv') ||
                 lower.endsWith('.webm') ||
-                lower.endsWith('.3gp')) {
+                lower.endsWith('.3gp') ||
+                lower.endsWith('.wav') ||
+                lower.endsWith('.mp3')) {
+              seenPaths.add(entity.path);
               found.add(entity);
             }
           }
@@ -480,7 +496,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                'انتخاب فایل ویدیویی از گوشی',
+                'انتخاب فایل ویدیویی یا صوتی از گوشی',
                 textDirection: TextDirection.rtl,
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
@@ -504,7 +520,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
               ),
               const SizedBox(height: 10),
               Text(
-                'فایل‌های ویدیویی یافت‌شده روی گوشی (${files.length}):',
+                'فایل‌های یافت‌شده روی گوشی (${files.length}):',
                 textDirection: TextDirection.rtl,
                 style: const TextStyle(fontSize: 12, color: Colors.white70),
               ),
@@ -513,7 +529,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 12),
                   child: Text(
-                    'فایل ویدیویی مستقیمی در پوشه‌های Download یا Movies پیدا نشد؛ مسیر را بالا وارد کنید.',
+                    'در صورت محدودیت دسترسی اندروید به پوشه‌ها، مسیر دقیق فایل را در کادر بالا وارد کرده و «تایید مسیر واردشده» را بزنید.',
                     textDirection: TextDirection.rtl,
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 12, color: Colors.white60),
@@ -552,9 +568,9 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     setState(() => _isLoading = true);
     try {
       final searchUri = Uri.parse(
-        'https://archive.org/advancedsearch.php?q=mediatype:(movies)+AND+format:(MPEG4)&fl[]=identifier,title,description&rows=12&page=1&output=json',
+        'https://archive.org/advancedsearch.php?q=mediatype:(movies)+AND+format:(MPEG4)&fl[]=identifier,title,description&rows=10&page=1&output=json',
       );
-      final res = await http.get(searchUri).timeout(const Duration(seconds: 8));
+      final res = await http.get(searchUri).timeout(const Duration(seconds: 12));
       if (res.statusCode == 200) {
         final decoded = json.decode(res.body);
         final docs = decoded['response']?['docs'];
@@ -575,7 +591,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
               try {
                 final metaRes = await http
                     .get(Uri.parse('https://archive.org/metadata/$id/files'))
-                    .timeout(const Duration(seconds: 5));
+                    .timeout(const Duration(seconds: 7));
                 if (metaRes.statusCode == 200) {
                   final metaJson = json.decode(metaRes.body);
                   final files = metaJson['result'];
@@ -632,7 +648,12 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
     setState(() => _isLoading = false);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('دریافت فیلم از آرشیو انجام نشد؛ لیست آماده نمایش داده شد.')),
+        const SnackBar(
+          content: Text(
+            'اتصال به archive.org در این شبکه پاسخ نداد؛ از فیلم‌های آماده یا لینک مستقیم .mp4 استفاده کنید.',
+            textDirection: TextDirection.rtl,
+          ),
+        ),
       );
     }
   }
@@ -646,7 +667,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
               'https://api.themoviedb.org/3/trending/all/week?api_key=$tmdbApiKey&language=fa-IR',
             ),
           )
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 8));
 
       if (res.statusCode == 200) {
         final decoded = json.decode(res.body);
@@ -853,7 +874,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
         Content.text(
           'دیالوگ زیر را به فارسی روان و مناسب دوبله بازنویسی کن و فقط متن فارسی بده:\n$source',
         ),
-      ]).timeout(const Duration(seconds: 5));
+      ]).timeout(const Duration(seconds: 6));
 
       final txt = response.text?.trim();
       if (txt != null && txt.isNotEmpty) {
@@ -886,6 +907,8 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
   Future _generateNewPersianDialogue(Map movie) async {
     final title = (movie['title'] ?? 'این اثر').toString();
     final genre = (movie['genre'] ?? movie['category'] ?? '').toString();
+    _dialogueCounter++;
+
     try {
       final model = GenerativeModel(
         model: 'gemini-2.0-flash',
@@ -903,7 +926,13 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
       }
     } catch (_) {}
 
-    return 'شخصیت اصلی ($title): در این لحظه همه چیز تغییر می‌کند و تصمیم نهایی باید گرفته شود.';
+    final templates = [
+      'راوی ($title): ردپای حقیقت درست در همان جایی پنهان شده که هیچ‌کس نگاه نمی‌کند.',
+      'شخصیت اصلی ($title): وقت آن رسیده که بدون ترس روبه‌روی حقیقت بایستیم.',
+      'همراه ($title): اگر این قدم را برداریم، دیگر راه برگشتی باقی نمی‌ماند.',
+      'فرمانده ($title): با دقت گوش بده؛ هر جزئیاتی می‌تواند سرنوشت ما را عوض کند.',
+    ];
+    return templates[_dialogueCounter % templates.length];
   }
 
   String _offlineAiSuggestion(String query) {
@@ -928,7 +957,7 @@ class _CinemaHomeScreenState extends State<CinemaHomeScreen> {
 
   Future _openSavedFilesSheet() async {
     final dir = await getApplicationDocumentsDirectory();
-    List entries = dir.listSync().whereType().toList().where((e) => e is File).toList();
+    List entries = dir.listSync().where((e) => e is File).toList();
 
     if (!mounted) return;
     await showModalBottomSheet(
